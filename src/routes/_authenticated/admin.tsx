@@ -36,6 +36,7 @@ import {
   CheckSquare,
   Contact,
   LayoutGrid,
+  Crown,
   X,
 } from "lucide-react";
 
@@ -78,6 +79,7 @@ export const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
       { to: "/admin/sales", label: "Sales & Downloads", icon: Wallet },
       { to: "/admin/analytics", label: "Analytics", icon: BarChart3 },
       { to: "/admin/members", label: "Members", icon: Users },
+      { to: "/access/admin", label: "All Access Demo", icon: Crown },
       { to: "/admin/agreements", label: "Agreements", icon: FileText },
     ],
   },

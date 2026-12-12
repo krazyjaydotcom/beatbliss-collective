@@ -10,3 +10,4 @@
 - Direct storage reads for home_gallery and beat-attachments are admin-only; retain signed gallery URLs and the existing attachment delivery route so public pages do not need unrestricted storage access.
 - Beat checkout fulfillment uses Stripe settled line totals, atomic item persistence, durable session leases and per-session promo redemptions; retry failed delivery with the same provider idempotency key to preserve money, credits and licenses without duplicate sends.
 - On-site zero-total promo claims use server-validated prices and a durable atomic redemption reservation; reuse purchase fulfillment with trusted zero amounts, never browser amounts, and keep nonzero checkout on Stripe.
+- KRAZYJAY ALL ACCESS preview interactions use only the browser-local demo provider; the production schema stays undeployed in db/all-access-preview.sql, and demo screens never call its Stripe/server functions or issue real entitlements.

@@ -1,5 +1,11 @@
 # Roadmap
 
+- [x] Build isolated KRAZYJAY ALL ACCESS demo checkout, member hub, library, voting and admin preview
+- [x] Add secure undeployed schema, server functions and Stripe sandbox integration without real entitlements
+- [x] Add catalog navigation, compact banner and license-drawer member upsell while preserving existing sales
+- [x] Test pricing/rules, checkout states, claims, monthly limits, voting, replies, mobile and existing storefront
+- [ ] Apply All Access schema and exercise real Stripe sandbox API/webhooks — intentionally pending: preview brief prohibits production changes and real entitlements
+
 - [x] Build secure on-site $0 promo claims and celebratory buyer form
 - [x] Reuse personalized license/file delivery, admin alerts and duplicate-safe promo counting
 - [x] Verify sandbox free claims, Stripe mixed/paid pricing, retry behavior, PDFs, email acceptance and mobile preview; nothing published

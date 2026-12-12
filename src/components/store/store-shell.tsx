@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { Heart, LogIn, Search, Sparkles, User, Waves, X } from "lucide-react";
+import { Crown, Heart, LibraryBig, LogIn, Search, Sparkles, User, Waves, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { PlayerBar } from "@/components/store/player-bar";
@@ -136,16 +136,22 @@ export function StoreShell({
               </li>
             ))}
           </ul>
-          <div className="mt-6 border-t border-white/[0.08] pt-5 text-xs text-muted-foreground">
-            <p className="font-medium text-foreground">Membership</p>
-            <p className="mt-1.5 leading-relaxed">
-              Members get the full private catalog and classroom.
-            </p>
-            <Link
-              to="/checkout"
-              className="mt-3 inline-flex text-xs font-medium text-primary underline underline-offset-4"
-            >
-              Apply for access
+          <div className="mt-4 space-y-1 border-t border-white/[0.08] pt-4">
+            <Link to="/members" className="flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm text-muted-foreground hover:bg-white/[0.04] hover:text-foreground">
+              <Crown className="h-4 w-4 text-gold" /> Members
+            </Link>
+            <Link to="/library" className="flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm text-muted-foreground hover:bg-white/[0.04] hover:text-foreground">
+              <LibraryBig className="h-4 w-4 text-gold" /> Library
+            </Link>
+          </div>
+          <div className="mt-4 border-t border-white/[0.08] pt-4 text-xs text-muted-foreground">
+            <p className="font-medium text-gold">KRAZYJAY ALL ACCESS</p>
+            <p className="mt-1.5 leading-relaxed">Unlimited WAV+MP3 claims, private guidance, and member voting.</p>
+            <Link to="/access" className="mt-3 inline-flex text-xs font-medium text-gold underline underline-offset-4">
+              Explore All Access
+            </Link>
+            <Link to="/checkout" className="mt-2 block text-[11px] text-muted-foreground underline underline-offset-4">
+              Existing catalog application
             </Link>
           </div>
         </aside>
@@ -162,7 +168,7 @@ export function StoreShell({
       <PlayerBar />
 
       <nav className="shrink-0 border-t border-white/[0.08] bg-card/95 pb-[env(safe-area-inset-bottom)] lg:hidden">
-        <ul className="grid grid-cols-3">
+        <ul className="grid grid-cols-5">
           {STORE_VIEWS.map((item) => (
             <li key={item.value}>
               <button
@@ -179,6 +185,16 @@ export function StoreShell({
               </button>
             </li>
           ))}
+          <li>
+            <Link to="/members" className="flex h-14 w-full flex-col items-center justify-center gap-1 text-[10px] font-medium text-muted-foreground">
+              <Crown className="h-[18px] w-[18px] text-gold" /> Members
+            </Link>
+          </li>
+          <li>
+            <Link to="/library" className="flex h-14 w-full flex-col items-center justify-center gap-1 text-[10px] font-medium text-muted-foreground">
+              <LibraryBig className="h-[18px] w-[18px] text-gold" /> Library
+            </Link>
+          </li>
         </ul>
       </nav>
     </div>

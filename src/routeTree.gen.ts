@@ -12,11 +12,14 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SlugRouteImport } from './routes/$slug'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
+import { Route as AccessRouteImport } from './routes/access'
 import { Route as BeatClaimRouteImport } from './routes/beat-claim'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as LibraryRouteImport } from './routes/library'
 import { Route as LicensesRouteImport } from './routes/licenses'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as MembersRouteImport } from './routes/members'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as VipRouteImport } from './routes/vip'
@@ -32,6 +35,8 @@ import { Route as AuthenticatedMessagesRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedStoreRouteImport } from './routes/_authenticated/store'
 import { Route as AuthenticatedWhitelistRouteImport } from './routes/_authenticated/whitelist'
+import { Route as AccessIndexRouteImport } from './routes/access/index'
+import { Route as AccessAdminRouteImport } from './routes/access/admin'
 import { Route as ArtistUsernameRouteImport } from './routes/artist.$username'
 import { Route as BSlugRouteImport } from './routes/b.$slug'
 import { Route as BeatLandingSlugRouteImport } from './routes/beat-landing.$slug'
@@ -87,6 +92,7 @@ import { Route as ApiPublicBeatLookupRouteImport } from './routes/api/public/bea
 import { Route as ApiPublicDownloadBeatRouteImport } from './routes/api/public/download-beat'
 import { Route as BSlugOfferRouteImport } from './routes/b.$slug.offer'
 import { Route as AuthenticatedAdminFunnelsIdRouteImport } from './routes/_authenticated/admin/funnels_.$id'
+import { Route as ApiPublicPaymentsAllAccessWebhookRouteImport } from './routes/api/public/payments/all-access-webhook'
 import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
@@ -106,6 +112,11 @@ const AuthenticatedRoute = AuthenticatedRouteImport.update({
   id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AccessRoute = AccessRouteImport.update({
+  id: '/access',
+  path: '/access',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BeatClaimRoute = BeatClaimRouteImport.update({
   id: '/beat-claim',
   path: '/beat-claim',
@@ -121,6 +132,11 @@ const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
   path: '/forgot-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LibraryRoute = LibraryRouteImport.update({
+  id: '/library',
+  path: '/library',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LicensesRoute = LicensesRouteImport.update({
   id: '/licenses',
   path: '/licenses',
@@ -129,6 +145,11 @@ const LicensesRoute = LicensesRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MembersRoute = MembersRouteImport.update({
+  id: '/members',
+  path: '/members',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -207,6 +228,16 @@ const AuthenticatedWhitelistRoute = AuthenticatedWhitelistRouteImport.update({
   id: '/whitelist',
   path: '/whitelist',
   getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AccessIndexRoute = AccessIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AccessRoute,
+} as any)
+const AccessAdminRoute = AccessAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AccessRoute,
 } as any)
 const ArtistUsernameRoute = ArtistUsernameRouteImport.update({
   id: '/artist/$username',
@@ -509,6 +540,12 @@ const AuthenticatedAdminFunnelsIdRoute =
     path: '/funnels/$id',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const ApiPublicPaymentsAllAccessWebhookRoute =
+  ApiPublicPaymentsAllAccessWebhookRouteImport.update({
+    id: '/api/public/payments/all-access-webhook',
+    path: '/api/public/payments/all-access-webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicPaymentsWebhookRoute =
   ApiPublicPaymentsWebhookRouteImport.update({
     id: '/api/public/payments/webhook',
@@ -535,11 +572,14 @@ const LovableEmailTransactionalPreviewRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$slug': typeof SlugRoute
+  '/access': typeof AccessRouteWithChildren
   '/beat-claim': typeof BeatClaimRoute
   '/checkout': typeof CheckoutRouteWithChildren
   '/forgot-password': typeof ForgotPasswordRoute
+  '/library': typeof LibraryRoute
   '/licenses': typeof LicensesRoute
   '/login': typeof LoginRoute
+  '/members': typeof MembersRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/vip': typeof VipRoute
@@ -555,6 +595,7 @@ export interface FileRoutesByFullPath {
   '/profile': typeof AuthenticatedProfileRoute
   '/store': typeof AuthenticatedStoreRoute
   '/whitelist': typeof AuthenticatedWhitelistRoute
+  '/access/admin': typeof AccessAdminRoute
   '/artist/$username': typeof ArtistUsernameRoute
   '/b/$slug': typeof BSlugRouteWithChildren
   '/beat-landing/$slug': typeof BeatLandingSlugRoute
@@ -572,6 +613,7 @@ export interface FileRoutesByFullPath {
   '/pay/$beatId': typeof PayBeatIdRoute
   '/tags/$slug': typeof TagsSlugRoute
   '/yt/$slug': typeof YtSlugRoute
+  '/access/': typeof AccessIndexRoute
   '/admin/access': typeof AuthenticatedAdminAccessRoute
   '/admin/access-applications': typeof AuthenticatedAdminAccessApplicationsRoute
   '/admin/access-questions': typeof AuthenticatedAdminAccessQuestionsRoute
@@ -610,6 +652,7 @@ export interface FileRoutesByFullPath {
   '/b/$slug/offer': typeof BSlugOfferRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/admin/funnels/$id': typeof AuthenticatedAdminFunnelsIdRoute
+  '/api/public/payments/all-access-webhook': typeof ApiPublicPaymentsAllAccessWebhookRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -621,8 +664,10 @@ export interface FileRoutesByTo {
   '/beat-claim': typeof BeatClaimRoute
   '/checkout': typeof CheckoutRouteWithChildren
   '/forgot-password': typeof ForgotPasswordRoute
+  '/library': typeof LibraryRoute
   '/licenses': typeof LicensesRoute
   '/login': typeof LoginRoute
+  '/members': typeof MembersRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/vip': typeof VipRoute
@@ -637,6 +682,7 @@ export interface FileRoutesByTo {
   '/profile': typeof AuthenticatedProfileRoute
   '/store': typeof AuthenticatedStoreRoute
   '/whitelist': typeof AuthenticatedWhitelistRoute
+  '/access/admin': typeof AccessAdminRoute
   '/artist/$username': typeof ArtistUsernameRoute
   '/b/$slug': typeof BSlugRouteWithChildren
   '/beat-landing/$slug': typeof BeatLandingSlugRoute
@@ -654,6 +700,7 @@ export interface FileRoutesByTo {
   '/pay/$beatId': typeof PayBeatIdRoute
   '/tags/$slug': typeof TagsSlugRoute
   '/yt/$slug': typeof YtSlugRoute
+  '/access': typeof AccessIndexRoute
   '/admin/access': typeof AuthenticatedAdminAccessRoute
   '/admin/access-applications': typeof AuthenticatedAdminAccessApplicationsRoute
   '/admin/access-questions': typeof AuthenticatedAdminAccessQuestionsRoute
@@ -692,6 +739,7 @@ export interface FileRoutesByTo {
   '/b/$slug/offer': typeof BSlugOfferRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/admin/funnels/$id': typeof AuthenticatedAdminFunnelsIdRoute
+  '/api/public/payments/all-access-webhook': typeof ApiPublicPaymentsAllAccessWebhookRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -702,11 +750,14 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/$slug': typeof SlugRoute
   '/_authenticated': typeof AuthenticatedRouteWithChildren
+  '/access': typeof AccessRouteWithChildren
   '/beat-claim': typeof BeatClaimRoute
   '/checkout': typeof CheckoutRouteWithChildren
   '/forgot-password': typeof ForgotPasswordRoute
+  '/library': typeof LibraryRoute
   '/licenses': typeof LicensesRoute
   '/login': typeof LoginRoute
+  '/members': typeof MembersRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/vip': typeof VipRoute
@@ -722,6 +773,7 @@ export interface FileRoutesById {
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/store': typeof AuthenticatedStoreRoute
   '/_authenticated/whitelist': typeof AuthenticatedWhitelistRoute
+  '/access/admin': typeof AccessAdminRoute
   '/artist/$username': typeof ArtistUsernameRoute
   '/b/$slug': typeof BSlugRouteWithChildren
   '/beat-landing/$slug': typeof BeatLandingSlugRoute
@@ -739,6 +791,7 @@ export interface FileRoutesById {
   '/pay/$beatId': typeof PayBeatIdRoute
   '/tags/$slug': typeof TagsSlugRoute
   '/yt/$slug': typeof YtSlugRoute
+  '/access/': typeof AccessIndexRoute
   '/_authenticated/admin/access': typeof AuthenticatedAdminAccessRoute
   '/_authenticated/admin/access-applications': typeof AuthenticatedAdminAccessApplicationsRoute
   '/_authenticated/admin/access-questions': typeof AuthenticatedAdminAccessQuestionsRoute
@@ -777,6 +830,7 @@ export interface FileRoutesById {
   '/b/$slug/offer': typeof BSlugOfferRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/admin/funnels_/$id': typeof AuthenticatedAdminFunnelsIdRoute
+  '/api/public/payments/all-access-webhook': typeof ApiPublicPaymentsAllAccessWebhookRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -787,11 +841,14 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/$slug'
+    | '/access'
     | '/beat-claim'
     | '/checkout'
     | '/forgot-password'
+    | '/library'
     | '/licenses'
     | '/login'
+    | '/members'
     | '/reset-password'
     | '/signup'
     | '/vip'
@@ -807,6 +864,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/store'
     | '/whitelist'
+    | '/access/admin'
     | '/artist/$username'
     | '/b/$slug'
     | '/beat-landing/$slug'
@@ -824,6 +882,7 @@ export interface FileRouteTypes {
     | '/pay/$beatId'
     | '/tags/$slug'
     | '/yt/$slug'
+    | '/access/'
     | '/admin/access'
     | '/admin/access-applications'
     | '/admin/access-questions'
@@ -862,6 +921,7 @@ export interface FileRouteTypes {
     | '/b/$slug/offer'
     | '/admin/'
     | '/admin/funnels/$id'
+    | '/api/public/payments/all-access-webhook'
     | '/api/public/payments/webhook'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -873,8 +933,10 @@ export interface FileRouteTypes {
     | '/beat-claim'
     | '/checkout'
     | '/forgot-password'
+    | '/library'
     | '/licenses'
     | '/login'
+    | '/members'
     | '/reset-password'
     | '/signup'
     | '/vip'
@@ -889,6 +951,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/store'
     | '/whitelist'
+    | '/access/admin'
     | '/artist/$username'
     | '/b/$slug'
     | '/beat-landing/$slug'
@@ -906,6 +969,7 @@ export interface FileRouteTypes {
     | '/pay/$beatId'
     | '/tags/$slug'
     | '/yt/$slug'
+    | '/access'
     | '/admin/access'
     | '/admin/access-applications'
     | '/admin/access-questions'
@@ -944,6 +1008,7 @@ export interface FileRouteTypes {
     | '/b/$slug/offer'
     | '/admin'
     | '/admin/funnels/$id'
+    | '/api/public/payments/all-access-webhook'
     | '/api/public/payments/webhook'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -953,11 +1018,14 @@ export interface FileRouteTypes {
     | '/'
     | '/$slug'
     | '/_authenticated'
+    | '/access'
     | '/beat-claim'
     | '/checkout'
     | '/forgot-password'
+    | '/library'
     | '/licenses'
     | '/login'
+    | '/members'
     | '/reset-password'
     | '/signup'
     | '/vip'
@@ -973,6 +1041,7 @@ export interface FileRouteTypes {
     | '/_authenticated/profile'
     | '/_authenticated/store'
     | '/_authenticated/whitelist'
+    | '/access/admin'
     | '/artist/$username'
     | '/b/$slug'
     | '/beat-landing/$slug'
@@ -990,6 +1059,7 @@ export interface FileRouteTypes {
     | '/pay/$beatId'
     | '/tags/$slug'
     | '/yt/$slug'
+    | '/access/'
     | '/_authenticated/admin/access'
     | '/_authenticated/admin/access-applications'
     | '/_authenticated/admin/access-questions'
@@ -1028,6 +1098,7 @@ export interface FileRouteTypes {
     | '/b/$slug/offer'
     | '/_authenticated/admin/'
     | '/_authenticated/admin/funnels_/$id'
+    | '/api/public/payments/all-access-webhook'
     | '/api/public/payments/webhook'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -1038,11 +1109,14 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SlugRoute: typeof SlugRoute
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
+  AccessRoute: typeof AccessRouteWithChildren
   BeatClaimRoute: typeof BeatClaimRoute
   CheckoutRoute: typeof CheckoutRouteWithChildren
   ForgotPasswordRoute: typeof ForgotPasswordRoute
+  LibraryRoute: typeof LibraryRoute
   LicensesRoute: typeof LicensesRoute
   LoginRoute: typeof LoginRoute
+  MembersRoute: typeof MembersRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignupRoute: typeof SignupRoute
   VipRoute: typeof VipRoute
@@ -1067,6 +1141,7 @@ export interface RootRouteChildren {
   ApiPublicBeatFreeDownloadRoute: typeof ApiPublicBeatFreeDownloadRoute
   ApiPublicBeatLookupRoute: typeof ApiPublicBeatLookupRoute
   ApiPublicDownloadBeatRoute: typeof ApiPublicDownloadBeatRoute
+  ApiPublicPaymentsAllAccessWebhookRoute: typeof ApiPublicPaymentsAllAccessWebhookRoute
   ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
@@ -1096,6 +1171,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/access': {
+      id: '/access'
+      path: '/access'
+      fullPath: '/access'
+      preLoaderRoute: typeof AccessRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/beat-claim': {
       id: '/beat-claim'
       path: '/beat-claim'
@@ -1117,6 +1199,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ForgotPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/library': {
+      id: '/library'
+      path: '/library'
+      fullPath: '/library'
+      preLoaderRoute: typeof LibraryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/licenses': {
       id: '/licenses'
       path: '/licenses'
@@ -1129,6 +1218,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/members': {
+      id: '/members'
+      path: '/members'
+      fullPath: '/members'
+      preLoaderRoute: typeof MembersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -1235,6 +1331,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/whitelist'
       preLoaderRoute: typeof AuthenticatedWhitelistRouteImport
       parentRoute: typeof AuthenticatedRoute
+    }
+    '/access/': {
+      id: '/access/'
+      path: '/'
+      fullPath: '/access/'
+      preLoaderRoute: typeof AccessIndexRouteImport
+      parentRoute: typeof AccessRoute
+    }
+    '/access/admin': {
+      id: '/access/admin'
+      path: '/admin'
+      fullPath: '/access/admin'
+      preLoaderRoute: typeof AccessAdminRouteImport
+      parentRoute: typeof AccessRoute
     }
     '/artist/$username': {
       id: '/artist/$username'
@@ -1621,6 +1731,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminFunnelsIdRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/api/public/payments/all-access-webhook': {
+      id: '/api/public/payments/all-access-webhook'
+      path: '/api/public/payments/all-access-webhook'
+      fullPath: '/api/public/payments/all-access-webhook'
+      preLoaderRoute: typeof ApiPublicPaymentsAllAccessWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/payments/webhook': {
       id: '/api/public/payments/webhook'
       path: '/api/public/payments/webhook'
@@ -1761,6 +1878,19 @@ const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
   AuthenticatedRouteChildren,
 )
 
+interface AccessRouteChildren {
+  AccessAdminRoute: typeof AccessAdminRoute
+  AccessIndexRoute: typeof AccessIndexRoute
+}
+
+const AccessRouteChildren: AccessRouteChildren = {
+  AccessAdminRoute: AccessAdminRoute,
+  AccessIndexRoute: AccessIndexRoute,
+}
+
+const AccessRouteWithChildren =
+  AccessRoute._addFileChildren(AccessRouteChildren)
+
 interface CheckoutRouteChildren {
   CheckoutReturnRoute: typeof CheckoutReturnRoute
 }
@@ -1787,11 +1917,14 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SlugRoute: SlugRoute,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
+  AccessRoute: AccessRouteWithChildren,
   BeatClaimRoute: BeatClaimRoute,
   CheckoutRoute: CheckoutRouteWithChildren,
   ForgotPasswordRoute: ForgotPasswordRoute,
+  LibraryRoute: LibraryRoute,
   LicensesRoute: LicensesRoute,
   LoginRoute: LoginRoute,
+  MembersRoute: MembersRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SignupRoute: SignupRoute,
   VipRoute: VipRoute,
@@ -1816,6 +1949,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicBeatFreeDownloadRoute: ApiPublicBeatFreeDownloadRoute,
   ApiPublicBeatLookupRoute: ApiPublicBeatLookupRoute,
   ApiPublicDownloadBeatRoute: ApiPublicDownloadBeatRoute,
+  ApiPublicPaymentsAllAccessWebhookRoute:
+    ApiPublicPaymentsAllAccessWebhookRoute,
   ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,

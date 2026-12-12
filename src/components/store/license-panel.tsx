@@ -8,6 +8,7 @@ import { TIER_META, TIER_ORDER, tierPriceCents, type LicenseTier } from "@/lib/l
 import { cn } from "@/lib/utils";
 import type { StoreBeat } from "@/lib/store.functions";
 import { trackPurchaseFunnel } from "@/lib/purchase-attribution";
+import { AllAccessLicenseUpsell } from "@/components/all-access/catalog-upsell";
 
 
 /** The exact license terms already used on the public beat pages. */
@@ -156,7 +157,8 @@ export function LicenseCheckout({
     <div className={cn("flex min-h-0 flex-1 flex-col animate-in fade-in duration-300 motion-reduce:animate-none", !compact && "gap-4")}>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1">
         <h3 className="mb-2 text-sm font-semibold tracking-tight text-foreground">License this beat</h3>
-      <div className="grid gap-1.5" role="radiogroup" aria-label="License type">
+        <AllAccessLicenseUpsell beat={beat} />
+        <div className="grid gap-1.5" role="radiogroup" aria-label="License type">
         {TIER_ORDER.map((t) => {
           const p = tierPriceCents(beat, t);
           const active = t === tier;

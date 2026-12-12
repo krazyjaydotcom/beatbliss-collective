@@ -15,6 +15,7 @@ import { PlayerProvider } from "@/components/store/player-provider";
 import { CartProvider } from "@/components/store/cart-provider";
 import { CartSheet } from "@/components/store/cart-sheet";
 import { Toaster } from "@/components/ui/sonner";
+import { AllAccessDemoProvider } from "@/lib/all-access-demo";
 
 function NotFoundComponent() {
   return (
@@ -172,9 +173,11 @@ function RootComponent() {
       <AuthProvider>
         <PlayerProvider>
           <CartProvider>
-            <Outlet />
-            <CartSheet />
-            <Toaster theme="dark" />
+            <AllAccessDemoProvider>
+              <Outlet />
+              <CartSheet />
+              <Toaster theme="dark" />
+            </AllAccessDemoProvider>
           </CartProvider>
         </PlayerProvider>
       </AuthProvider>
