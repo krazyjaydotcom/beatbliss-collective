@@ -15,3 +15,6 @@
 - Artist-facing UI uses semantic blue/black/white/red/neutral tokens, red saved hearts and palette-bound fallback covers; preserve supplied artwork and keep fixture-only tests outside production routes. This keeps the music-first brand consistent without altering entitlements.
 - `/checkout` is an Outlet layout with the unchanged checkout form in its index, so `/checkout/return` renders independently instead of being hidden by the form.
 - The cart uses a modal Radix dialog to trap focus and consume Escape before underlying window listeners; restore its opener or selected license if the opener is disabled, preserving the beat context.
+
+- Only the catalog logo activation counter may open the secret offer; public routes and nonmember navigation never promote it. Keep reveal state in memory and reset on idle/dismissal to preserve catalog context.
+- Secret checkout contact uses the shared client/server schema and private Access Applications source, never the marketing submitter; activation and existing-membership checks precede any capture or Stripe write. Never put contact fields in URLs, metadata, analytics or logs.

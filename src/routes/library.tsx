@@ -2,11 +2,12 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { AllAccessShell } from "@/components/all-access/all-access-shell";
 import { MemberDownloads } from "@/components/all-access/member-downloads";
+import { useAllAccess } from "@/lib/all-access-provider";
 import { useAuth } from "@/hooks/use-auth";
 import { listStoreBeats } from "@/lib/store.functions";
 
-const TITLE = "My Downloads — KRAZYJAY ALL ACCESS";
-const DESCRIPTION = "Open eligible member beat claims and your retained Unlimited license history.";
+const TITLE = "Downloads — MYBEATCATALOG";
+const DESCRIPTION = "Open your saved download history.";
 
 export const Route = createFileRoute("/library")({
   loader: () => listStoreBeats(),
@@ -29,6 +30,7 @@ export const Route = createFileRoute("/library")({
 function LibraryPage() {
   const { beats } = Route.useLoaderData();
   const { user, loading } = useAuth();
+  const { state, hydrated } = useAllAccess();
   if (loading)
     return (
       <AllAccessShell current="library">
@@ -56,6 +58,18 @@ function LibraryPage() {
             Back to beats
           </Link>
         </div>
+      </AllAccessShell>
+    );
+  if (user && hydrated && state.member.status === "none" && state.claims.length === 0)
+    return (
+      <AllAccessShell current="library">
+        <section className="mx-auto max-w-lg p-6">
+          <h1 className="text-2xl font-bold">Your downloads</h1>
+          <p className="mt-3 text-sm text-muted-foreground">No saved downloads in this account.</p>
+          <Link to="/" className="mt-5 inline-flex min-h-11 items-center underline">
+            Back to beats
+          </Link>
+        </section>
       </AllAccessShell>
     );
   return (

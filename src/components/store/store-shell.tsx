@@ -4,6 +4,8 @@ import { Headphones, Heart, LogIn, Search, Sparkles, User, Waves, X } from "luci
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { PlayerBar } from "@/components/store/player-bar";
+import { useAllAccess } from "@/lib/all-access-provider";
+import { useAllAccessOffer } from "@/components/all-access/offer-sheet";
 import { CartButton } from "@/components/store/cart-sheet";
 
 export type StoreView = "browse" | "new" | "saved";
@@ -15,15 +17,24 @@ export const STORE_VIEWS: { value: StoreView; label: string; icon: typeof Waves 
 ];
 
 function Brand() {
+  const { tapLogo } = useAllAccessOffer();
   return (
-    <Link to="/" className="shrink-0 leading-none">
+    <button
+      type="button"
+      aria-label="MYBEATCATALOG"
+      onClick={tapLogo}
+      onKeyDown={(event) => {
+        if (event.repeat) event.preventDefault();
+      }}
+      className="min-h-11 touch-manipulation select-none shrink-0 text-left leading-none"
+    >
       <div className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
         MYBEAT<span className="text-primary">CATALOG</span>
       </div>
       <div className="mt-0.5 text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
         by KRAZYJAYDOTCOM
       </div>
-    </Link>
+    </button>
   );
 }
 
@@ -45,6 +56,8 @@ export function StoreShell({
   aside?: ReactNode;
 }) {
   const { user } = useAuth();
+  const { state } = useAllAccess();
+  const hasMembership = Boolean(user && state.member.status !== "none");
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -100,11 +113,11 @@ export function StoreShell({
             ) : (
               <Link
                 to="/login"
-                aria-label="Member login"
+                aria-label="Log in"
                 className="inline-flex h-10 items-center gap-2 rounded-full border border-white/12 px-3 text-xs font-medium text-foreground hover:border-primary/60 hover:text-primary sm:px-4"
               >
                 <LogIn className="h-4 w-4" aria-hidden />{" "}
-                <span className="hidden sm:inline">Member login</span>
+                <span className="hidden sm:inline">Log in</span>
               </Link>
             )}
           </nav>
@@ -138,14 +151,16 @@ export function StoreShell({
               </li>
             ))}
           </ul>
-          <div className="mt-4 border-t border-white/[0.08] pt-4">
-            <Link
-              to="/members"
-              className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm text-muted-foreground hover:bg-white/[0.04] hover:text-foreground"
-            >
-              <Headphones className="h-4 w-4 text-primary" /> My Access
-            </Link>
-          </div>
+          {hasMembership ? (
+            <div className="mt-4 border-t border-white/[0.08] pt-4">
+              <Link
+                to="/members"
+                className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm text-muted-foreground hover:bg-white/[0.04] hover:text-foreground"
+              >
+                <Headphones className="h-4 w-4 text-primary" /> My Access
+              </Link>
+            </div>
+          ) : null}
         </aside>
 
         <main className="min-w-0 flex-1 overflow-y-auto overscroll-contain">{children}</main>
@@ -160,7 +175,7 @@ export function StoreShell({
       <PlayerBar />
 
       <nav className="shrink-0 border-t border-white/[0.08] bg-card/95 pb-[env(safe-area-inset-bottom)] lg:hidden">
-        <ul className="grid grid-cols-4">
+        <ul className={cn("grid", hasMembership ? "grid-cols-4" : "grid-cols-3")}>
           {STORE_VIEWS.map((item) => (
             <li key={item.value}>
               <button
@@ -179,14 +194,16 @@ export function StoreShell({
               </button>
             </li>
           ))}
-          <li>
-            <Link
-              to="/members"
-              className="flex h-14 w-full flex-col items-center justify-center gap-1 text-[10px] font-medium text-muted-foreground"
-            >
-              <Headphones className="h-[18px] w-[18px] text-primary" /> My Access
-            </Link>
-          </li>
+          {hasMembership ? (
+            <li>
+              <Link
+                to="/members"
+                className="flex h-14 w-full flex-col items-center justify-center gap-1 text-[10px] font-medium text-muted-foreground"
+              >
+                <Headphones className="h-[18px] w-[18px] text-primary" /> My Access
+              </Link>
+            </li>
+          ) : null}
         </ul>
       </nav>
     </div>

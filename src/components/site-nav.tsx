@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import { useAllAccess } from "@/lib/all-access-provider";
 import { useIsAdmin } from "@/hooks/use-is-admin";
 import { KrazyLogo } from "@/components/krazy-logo";
 
@@ -12,12 +13,13 @@ type SiteNavProps = {
 export function SiteNav({ onApplyForAccess: _onApplyForAccess }: SiteNavProps = {}) {
   const { user, loading } = useAuth();
   const isAdmin = useIsAdmin();
+  const { state } = useAllAccess();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const loggedInLinks = [
     ...(isAdmin ? [{ to: "/admin", label: "Admin" }] : []),
     { to: "/beats", label: "Beat Catalog" },
-    { to: "/members", label: "My Access" },
+    ...(state.member.status !== "none" ? [{ to: "/members", label: "My Access" }] : []),
     { to: "/account", label: "My Account" },
     { to: "/classroom", label: "Classroom" },
     { to: "/downloads", label: "Downloads" },
@@ -48,7 +50,15 @@ export function SiteNav({ onApplyForAccess: _onApplyForAccess }: SiteNavProps = 
                   {loggedInLinks.map((item) => (
                     <Link
                       key={item.to}
-                      to={item.to as any}
+                      to={
+                        item.to as
+                          | "/admin"
+                          | "/beats"
+                          | "/members"
+                          | "/account"
+                          | "/classroom"
+                          | "/downloads"
+                      }
                       onClick={() => setMenuOpen(false)}
                       className="block rounded-xl px-4 py-3 text-sm font-bold text-white/80 transition hover:bg-white/10 hover:text-white"
                     >

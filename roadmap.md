@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Hide public membership promotions; add seven-activation secret offer and private validated contact handoff
+- [x] Verify mobile/desktop reveal, direct links, playback and mocked member/form flows; later checks blocked all writes. Initial playback checks recorded preview-play analytics, which were left untouched.
+
 - [x] Verify mobile cart topmost Escape, focus restoration, empty browsing action and accurate filtered count without orders or publishing
 
 - [x] Unify artist-facing palette and polish member login, offers, and empty states in preview only

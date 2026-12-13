@@ -3,6 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type Stripe from "stripe";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { revealContactSchema, type RevealContact } from "@/lib/secret-reveal";
 import { ALL_ACCESS_LOCKED_CENTS } from "@/lib/all-access";
 import { createStripeClient, getStripeErrorMessage, type StripeEnv } from "@/lib/stripe.server";
 
@@ -10,6 +11,7 @@ const checkoutInput = z.object({
   billingKind: z.enum(["card_subscription", "one_time"]),
   returnUrl: z.string().url().max(2048),
   environment: z.enum(["sandbox", "live"]),
+  contact: revealContactSchema.optional(),
 });
 type CheckoutInput = z.infer<typeof checkoutInput> & { email?: string };
 type CheckoutResult = { clientSecret: string } | { error: string };
@@ -36,6 +38,30 @@ function safeReturnUrl(value: string): string {
   url.searchParams.set("checkout", "complete");
   url.searchParams.set("session_id", "{CHECKOUT_SESSION_ID}");
   return url.toString();
+}
+
+async function captureCheckoutContact(contact: RevealContact, email: string) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  // Reuse the private admin Access Applications inbox without its marketing/email sender.
+  const { data: existing, error: lookupError } = await supabaseAdmin
+    .from("access_applications")
+    .select("id")
+    .eq("source", "secret-all-access-checkout")
+    .eq("email", email)
+    .limit(1)
+    .maybeSingle();
+  if (lookupError) throw new Error("Your checkout details could not be saved.");
+  const record = {
+    name: contact.name,
+    email,
+    phone: contact.phone,
+    source: "secret-all-access-checkout",
+    answers: [],
+  };
+  const saved = existing
+    ? await supabaseAdmin.from("access_applications").update(record).eq("id", existing.id)
+    : await supabaseAdmin.from("access_applications").insert(record);
+  if (saved.error) throw new Error("Your checkout details could not be saved.");
 }
 
 async function resolveOrCreateCustomer(
@@ -150,6 +176,16 @@ async function createCheckout(
       email: identity?.email ?? input.email,
       userId: identity?.userId,
     });
+    // Contact capture belongs to intentional checkout only, after activation and membership checks.
+    // Stripe customer fields are private; never put contact details in metadata or return URLs.
+    if (input.contact) {
+      await stripe.customers.update(customer, {
+        name: input.contact.name,
+        phone: input.contact.phone,
+        // An authenticated identity owns its email; an editable form cannot rebind it.
+        email: identity?.email ?? input.contact.email,
+      });
+    }
     const metadata: Record<string, string> = {
       source: "krazyjay_all_access",
       planId: "locked",
@@ -208,6 +244,12 @@ async function createCheckout(
             },
           });
     if (!session.client_secret) throw new Error("Stripe did not return a client secret");
+    if (input.contact)
+      await captureCheckoutContact(
+        input.contact,
+        identity?.email ?? input.email ?? input.contact.email,
+      );
+
     return { clientSecret: session.client_secret };
   } catch (error) {
     return { error: getStripeErrorMessage(error) };
@@ -233,7 +275,24 @@ export const getAllAccessCheckoutOptions = createServerFn({ method: "GET" })
 
 export const createAllAccessCheckout = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) =>
-    checkoutInput.extend({ email: z.string().trim().email().max(254) }).parse(input),
+    checkoutInput
+      .extend({
+        email: z
+          .string()
+          .trim()
+          .email()
+          .max(254)
+          .transform((value) => value.toLowerCase()),
+      })
+      .superRefine((value, context) => {
+        if (value.contact && value.contact.email !== value.email)
+          context.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["email"],
+            message: "Checkout email must match your contact email.",
+          });
+      })
+      .parse(input),
   )
   .handler(async ({ data }): Promise<CheckoutResult> => createCheckout(data, null));
 

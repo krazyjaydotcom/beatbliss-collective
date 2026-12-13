@@ -14,15 +14,13 @@ import { MemberAccount } from "@/components/all-access/member-account";
 import { MemberAsk } from "@/components/all-access/member-ask";
 import { MemberDownloads } from "@/components/all-access/member-downloads";
 import { MemberVote } from "@/components/all-access/member-vote";
-import { useAllAccessOffer } from "@/components/all-access/offer-sheet";
 import { monthlyQuestionAvailable, pollSchedule } from "@/lib/all-access";
 import { useAllAccess } from "@/lib/all-access-provider";
 import { useAuth } from "@/hooks/use-auth";
 import { listStoreBeats } from "@/lib/store.functions";
 
-const TITLE = "My Access — KRAZYJAY ALL ACCESS";
-const DESCRIPTION =
-  "Open your member downloads, monthly question, member vote, and All Access billing account.";
+const TITLE = "Account — MYBEATCATALOG";
+const DESCRIPTION = "Log in to your MYBEATCATALOG account.";
 
 export const Route = createFileRoute("/members")({
   loader: () => listStoreBeats(),
@@ -48,7 +46,6 @@ function MembersHubPage() {
   const { beats } = Route.useLoaderData();
   const { user, loading: authLoading } = useAuth();
   const { state, now, pollPhase, hydrated, error, refresh } = useAllAccess();
-  const { openOffer } = useAllAccessOffer();
   const [task, setTask] = useState<MemberTask | null>(null);
 
   if (!authLoading && !user) {
@@ -57,10 +54,9 @@ function MembersHubPage() {
         <div className="mx-auto flex min-h-full max-w-lg items-center px-4 py-10">
           <section className="w-full rounded-2xl border border-primary/25 bg-card p-6 text-center">
             <Headphones className="mx-auto h-8 w-8 text-primary" />
-            <h1 className="mt-4 text-2xl font-black">Log in to My Access</h1>
+            <h1 className="mt-4 text-2xl font-black">Log in to your account</h1>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              Your paid library, private questions, votes, and billing details belong to your
-              account.
+              Your account details are private.
             </p>
             <Link
               to="/login"
@@ -87,7 +83,7 @@ function MembersHubPage() {
           role="status"
           className="flex h-full items-center justify-center text-sm text-muted-foreground"
         >
-          Loading your membership…
+          Loading your account…
         </div>
       </AllAccessShell>
     );
@@ -169,31 +165,31 @@ function MembersHubPage() {
                 <Headphones className="h-5 w-5 text-primary" />
               </div>
               <div>
-                <h1 className="text-3xl font-black tracking-tight sm:text-4xl">My Access</h1>
+                <h1 className="text-3xl font-black tracking-tight sm:text-4xl">
+                  {state.member.status === "none" ? "Your account" : "My Access"}
+                </h1>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {state.member.status === "none"
-                    ? "Your membership and saved library live here."
+                    ? "Your account is ready."
                     : "Your beats, guidance, and account in one place."}
                 </p>
               </div>
             </div>
             {state.member.status === "none" ? (
-              <section className="mt-6 rounded-2xl border border-primary/25 bg-card p-5 sm:p-6">
-                <h2 className="text-xl font-bold">Get All Access</h2>
-                <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                  Unlimited eligible beats · Ask Jay monthly · Vote
+              <section className="mt-6 rounded-2xl border border-border bg-card p-5">
+                <h2 className="text-xl font-bold">Your account</h2>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Browse the catalog or manage your account.
                 </p>
-                <p className="mt-3 text-sm">
-                  <span className="text-muted-foreground line-through">$500 standard</span>
-                  <strong className="ml-2 text-primary">$97/year locked</strong>
-                </p>
-                <button
-                  type="button"
-                  onClick={openOffer}
-                  className="mt-5 inline-flex h-11 items-center gap-2 rounded-xl bg-action px-5 text-sm font-bold text-primary-foreground"
+                <Link
+                  to="/account"
+                  className="mt-4 inline-flex min-h-11 items-center rounded-xl border border-border px-4"
                 >
-                  Learn More <ArrowRight className="h-4 w-4" />
-                </button>
+                  My account
+                </Link>
+                <Link to="/" className="ml-3 inline-flex min-h-11 items-center underline">
+                  Back to beats
+                </Link>
               </section>
             ) : (
               <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4">

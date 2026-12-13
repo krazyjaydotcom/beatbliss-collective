@@ -113,14 +113,6 @@ export function MemberDownloads({ beats }: { beats: StoreBeat[] }) {
             <p className="mx-auto mt-1 max-w-md text-xs leading-5 text-muted-foreground">
               Choose an eligible beat below. The same beat cannot be claimed twice.
             </p>
-            {state.member.status === "none" ? (
-              <Link
-                to="/access"
-                className="mt-4 inline-flex h-11 items-center rounded-lg bg-action px-4 text-xs font-bold text-primary-foreground"
-              >
-                Get All Access
-              </Link>
-            ) : null}
           </div>
         ) : (
           <ol className="mt-4 space-y-3">

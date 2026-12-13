@@ -12,15 +12,15 @@ import {
   validateAllAccessClaim,
 } from "@/lib/all-access-claim.functions";
 
-const TITLE = "Claim your All Access account — MYBEATCATALOG";
+const TITLE = "Claim your account — MYBEATCATALOG";
 
 export const Route = createFileRoute("/access/claim/$token")({
   head: () => ({
     meta: [
       { title: TITLE },
-      { name: "description", content: "Claim a verified KRAZYJAY All Access purchase." },
+      { name: "description", content: "Open your private MYBEATCATALOG account link." },
       { property: "og:title", content: TITLE },
-      { property: "og:description", content: "Claim a verified KRAZYJAY All Access purchase." },
+      { property: "og:description", content: "Open your private MYBEATCATALOG account link." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex,nofollow" },
@@ -86,7 +86,7 @@ function ClaimAllAccessPage() {
       <div className="mx-auto flex min-h-full max-w-lg items-center px-4 py-10">
         <section className="w-full rounded-2xl border border-primary/25 bg-card p-6 sm:p-8">
           <Headphones className="h-8 w-8 text-primary" />
-          <h1 className="mt-4 text-2xl font-black">Claim All Access</h1>
+          <h1 className="mt-4 text-2xl font-black">Claim your account</h1>
           {!details || authLoading ? (
             <div className="py-10 text-center">
               <Loader2 className="mx-auto h-6 w-6 animate-spin text-primary" />
@@ -99,10 +99,10 @@ function ClaimAllAccessPage() {
                 purchase can be located safely.
               </p>
               <Link
-                to="/access"
+                to="/"
                 className="mt-5 inline-flex text-sm font-semibold text-primary underline"
               >
-                Back to All Access
+                Back to beats
               </Link>
             </div>
           ) : details.alreadyClaimed && !user ? (

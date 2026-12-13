@@ -3,6 +3,7 @@ import { Headphones, FlaskConical, Heart, Sparkles, Waves } from "lucide-react";
 import type { ReactNode } from "react";
 import { KrazyLogo } from "@/components/krazy-logo";
 import { PlayerBar } from "@/components/store/player-bar";
+import { useAllAccess } from "@/lib/all-access-provider";
 import { cn } from "@/lib/utils";
 
 export function DemoBadge({ className }: { className?: string }) {
@@ -31,6 +32,8 @@ export function AllAccessShell({
   children: ReactNode;
   current: "access" | "members" | "library" | "admin";
 }) {
+  const { state } = useAllAccess();
+  const hasMembership = state.member.status !== "none";
   return (
     <div className="flex h-[100dvh] min-h-0 flex-col bg-background text-foreground">
       <header className="shrink-0 border-b border-border/70 bg-background/95 backdrop-blur">
@@ -45,7 +48,7 @@ export function AllAccessShell({
           >
             Browse catalog
           </Link>
-          {current !== "members" && current !== "library" ? (
+          {hasMembership && current !== "members" && current !== "library" ? (
             <Link
               to="/members"
               className="hidden min-h-11 items-center gap-2 rounded-full bg-action px-4 text-xs font-bold text-primary-foreground sm:inline-flex"
@@ -58,10 +61,10 @@ export function AllAccessShell({
       <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain">{children}</main>
       <PlayerBar />
       <nav
-        aria-label="Catalog and membership"
+        aria-label="Catalog navigation"
         className="shrink-0 border-t border-border/70 bg-card/95 pb-[env(safe-area-inset-bottom)] sm:hidden"
       >
-        <ul className="grid grid-cols-4">
+        <ul className={cn("grid", hasMembership ? "grid-cols-4" : "grid-cols-3")}>
           {catalogLinks.map((item) => (
             <li key={item.view}>
               <Link
@@ -76,20 +79,22 @@ export function AllAccessShell({
               </Link>
             </li>
           ))}
-          <li>
-            <Link
-              to="/members"
-              aria-current={current === "members" || current === "library" ? "page" : undefined}
-              className={cn(
-                "flex h-14 w-full flex-col items-center justify-center gap-1 text-[10px] font-medium",
-                current === "members" || current === "library"
-                  ? "text-primary"
-                  : "text-muted-foreground",
-              )}
-            >
-              <Headphones className="h-[18px] w-[18px]" /> My Access
-            </Link>
-          </li>
+          {hasMembership ? (
+            <li>
+              <Link
+                to="/members"
+                aria-current={current === "members" || current === "library" ? "page" : undefined}
+                className={cn(
+                  "flex h-14 w-full flex-col items-center justify-center gap-1 text-[10px] font-medium",
+                  current === "members" || current === "library"
+                    ? "text-primary"
+                    : "text-muted-foreground",
+                )}
+              >
+                <Headphones className="h-[18px] w-[18px]" /> My Access
+              </Link>
+            </li>
+          ) : null}
         </ul>
       </nav>
     </div>

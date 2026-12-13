@@ -61,11 +61,7 @@ function LoginPage() {
         </Link>
         <div className="rounded-2xl border border-border bg-card p-5 sm:p-8">
           <h1 className="text-2xl font-bold">Log in</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {redirect === "/members"
-              ? "Existing member? Log in to open your downloads and My Access."
-              : "Welcome back. Let's get to work."}
-          </p>
+          <p className="mt-1 text-sm text-muted-foreground">Welcome back. Let's get to work.</p>
           <form onSubmit={onSubmit} className="mt-6 space-y-4">
             <div>
               <label htmlFor="login-email" className="text-sm font-medium">

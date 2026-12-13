@@ -1,9 +1,17 @@
-import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { Link } from "@tanstack/react-router";
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, Check, Headphones, FileMusic, MessageCircleQuestion, Vote } from "lucide-react";
+import { Headphones, FileMusic, MessageCircleQuestion, Vote, ArrowLeft } from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -19,261 +27,346 @@ import {
   getAllAccessCheckoutOptions,
 } from "@/lib/all-access-payments.functions";
 import { useAllAccess } from "@/lib/all-access-provider";
+import {
+  advanceReveal,
+  maySubmitReveal,
+  revealContactSchema,
+  type RevealContact,
+} from "@/lib/secret-reveal";
 
-type AllAccessOfferValue = { openOffer: () => void };
-const AllAccessOfferContext = createContext<AllAccessOfferValue | null>(null);
-const benefits = [
-  { icon: FileMusic, text: "Unlimited eligible beats with WAV+MP3 licenses." },
-  { icon: MessageCircleQuestion, text: "Ask Jay one private career question monthly." },
-  { icon: Vote, text: "Vote on the styles Jay produces next." },
-];
-
+type OfferValue = { tapLogo: () => void };
+const OfferContext = createContext<OfferValue | null>(null);
 export function useAllAccessOffer() {
-  const context = useContext(AllAccessOfferContext);
-  if (!context) throw new Error("useAllAccessOffer must be used within AllAccessOfferProvider");
+  const context = useContext(OfferContext);
+  if (!context) throw new Error("Offer provider missing");
   return context;
 }
+const benefits = [
+  { icon: FileMusic, text: "Eligible beats with Unlimited WAV+MP3 licenses." },
+  { icon: MessageCircleQuestion, text: "Ask Jay one private career question monthly." },
+  { icon: Vote, text: "Vote on next month’s production styles." },
+];
 
 export function AllAccessOfferProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
-  const { activeBenefits } = useAllAccess();
-  const navigate = useNavigate();
+  const { state } = useAllAccess();
   const [open, setOpen] = useState(false);
-  const [billingKind, setBillingKind] = useState<"card_subscription" | "one_time" | null>(null);
-  const [guestEmail, setGuestEmail] = useState("");
+  const opener = useRef<HTMLElement | null>(null);
+  const sequence = useRef({ count: 0, lastAt: 0 });
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [contact, setContact] = useState({ name: "", email: "", phone: "" });
+  const [errors, setErrors] = useState<Partial<Record<keyof RevealContact, string>>>({});
+  const [error, setError] = useState("");
+  const [billingKind, setBillingKind] = useState<"card_subscription" | "one_time">(
+    "card_subscription",
+  );
+  const [clientSecret, setClientSecret] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
   const environment = getStripeEnvironment();
-  const getOptions = useServerFn(getAllAccessCheckoutOptions);
-  const createGuest = useServerFn(createAllAccessCheckout);
-  const createMember = useServerFn(createMemberAllAccessCheckout);
-  const optionsQuery = useQuery({
+  const optionsFn = useServerFn(getAllAccessCheckoutOptions);
+  const guestFn = useServerFn(createAllAccessCheckout);
+  const memberFn = useServerFn(createMemberAllAccessCheckout);
+  const options = useQuery({
     queryKey: ["all-access", "checkout-options", environment],
-    queryFn: () => getOptions({ data: { environment } }),
+    queryFn: () => optionsFn({ data: { environment } }),
     enabled: open,
     retry: false,
   });
-
-  const openOffer = () => {
-    setBillingKind(null);
-    setOpen(true);
-  };
-  const fetchClientSecret = useCallback(async () => {
-    if (!billingKind) throw new Error("Choose a billing option first.");
-    const input = { billingKind, returnUrl: `${window.location.origin}/access`, environment };
-    const result = user
-      ? await createMember({ data: input })
-      : await createGuest({ data: { ...input, email: guestEmail.trim().toLowerCase() } });
-    if ("error" in result) throw new Error(result.error);
-    return result.clientSecret;
-  }, [billingKind, environment, user, guestEmail, createGuest, createMember]);
-
+  const resetSequence = useCallback(() => {
+    sequence.current = { count: 0, lastAt: 0 };
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
+  function tapLogo() {
+    if (open) return;
+    const next = advanceReveal(sequence.current, Date.now());
+    sequence.current = next.sequence;
+    if (timer.current) clearTimeout(timer.current);
+    if (next.reveal) {
+      resetSequence();
+      opener.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      setContact({ name: user ? state.member.name : "", email: user?.email ?? "", phone: "" });
+      setOpen(true);
+    } else timer.current = setTimeout(resetSequence, 10_000);
+  }
+  function close(next: boolean) {
+    if (next) return;
+    setOpen(false);
+    resetSequence();
+    setContact({ name: "", email: "", phone: "" });
+    setErrors({});
+    setError("");
+    setClientSecret(null);
+    setBillingKind("card_subscription");
+  }
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    // Closed enrollment never transmits or persists contact information.
+    if (!maySubmitReveal(options.data?.enabled === true, pending)) return;
+    const parsed = revealContactSchema.safeParse(contact);
+    if (!parsed.success) {
+      const fields = parsed.error.flatten().fieldErrors;
+      setErrors({
+        ...(fields.name?.[0] ? { name: fields.name[0] } : {}),
+        ...(fields.email?.[0] ? { email: fields.email[0] } : {}),
+        ...(fields.phone?.[0] ? { phone: fields.phone[0] } : {}),
+      });
+      return;
+    }
+    setErrors({});
+    setError("");
+    setPending(true);
+    try {
+      const input = {
+        billingKind,
+        returnUrl: `${window.location.origin}/access`,
+        environment,
+        contact: parsed.data,
+      };
+      const result = user
+        ? await memberFn({ data: input })
+        : await guestFn({ data: { ...input, email: parsed.data.email } });
+      if ("error" in result) setError(result.error);
+      else setClientSecret(result.clientSecret);
+    } catch {
+      setError("Checkout could not be opened. Please try again.");
+    } finally {
+      setPending(false);
+    }
+  }
+  const enabled = options.data?.enabled === true;
+  const hasMembership = Boolean(user && state.member.status === "active");
   return (
-    <AllAccessOfferContext.Provider value={{ openOffer }}>
+    <OfferContext.Provider value={{ tapLogo }}>
       {children}
-      <Sheet
-        open={open}
-        onOpenChange={(next) => {
-          setOpen(next);
-          if (!next) setBillingKind(null);
-        }}
-      >
+      <Sheet open={open} onOpenChange={close}>
         <SheetContent
           side="bottom"
-          className="mobile-keyboard-safe max-h-[94dvh] overflow-y-auto rounded-t-3xl border-primary/25 bg-card p-0 pb-[env(safe-area-inset-bottom)]"
+          onEscapeKeyDown={(event) => event.stopPropagation()}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            opener.current?.focus({ preventScroll: true });
+          }}
+          className="[&>button]:size-11 mobile-keyboard-safe max-h-[94dvh] overflow-y-auto rounded-t-3xl border-primary/30 bg-card p-0 pb-[env(safe-area-inset-bottom)]"
         >
-          <div className="mx-auto w-full max-w-xl p-5 sm:p-7">
-            {billingKind ? (
-              <button
-                type="button"
-                onClick={() => setBillingKind(null)}
-                className="mb-4 inline-flex min-h-11 items-center gap-2 rounded-lg text-xs font-semibold text-muted-foreground hover:text-foreground"
-              >
-                <ArrowLeft className="h-4 w-4" /> Back to billing options
-              </button>
-            ) : null}
-            <SheetHeader>
-              <div className="mb-1 flex h-11 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                <Headphones className="h-5 w-5" />
+          <div className="mx-auto max-w-lg px-5 py-4 sm:p-6">
+            <SheetHeader className="text-left">
+              <div className="flex items-center gap-2 text-xs font-bold tracking-widest text-primary">
+                <Headphones className="h-5 w-5" /> KRAZYJAY ALL ACCESS
               </div>
-              <SheetTitle className="pr-8 text-2xl font-black tracking-tight">
-                {billingKind ? "Complete with Stripe" : "Get All Access"}
-              </SheetTitle>
-              <SheetDescription className="text-left leading-6">
-                {billingKind === "one_time"
-                  ? "One $97 annual payment. Stripe shows only available payment methods and any provider terms. Manual renewal is required."
-                  : billingKind
-                    ? "$97 annual card membership. Stripe manages your yearly renewal."
-                    : "Unlimited eligible beats · Ask Jay monthly · Vote"}
+              <SheetTitle className="pr-8 text-3xl font-black">You’re in luck.</SheetTitle>
+              <SheetDescription className="text-left">
+                Your next move. One locked annual rate.
               </SheetDescription>
             </SheetHeader>
-
-            {!billingKind ? (
-              <div className="mt-5">
-                <ul className="space-y-3">
-                  {benefits.map((benefit) => (
-                    <li key={benefit.text} className="flex items-center gap-3 text-sm">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
-                        <benefit.icon className="h-4 w-4" />
-                      </span>
-                      <span>{benefit.text}</span>
+            {clientSecret ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setClientSecret(null)}
+                  className="my-3 inline-flex min-h-11 items-center gap-2 text-sm"
+                >
+                  <ArrowLeft className="h-4 w-4" /> Back to your details
+                </button>
+                <EmbeddedCheckoutProvider stripe={getStripe()} options={{ clientSecret }}>
+                  <EmbeddedCheckout />
+                </EmbeddedCheckoutProvider>
+              </>
+            ) : (
+              <>
+                <div className="my-3 flex items-center justify-between gap-2 rounded-xl border border-primary/25 bg-primary/10 p-3">
+                  <strong className="shrink-0 whitespace-nowrap text-3xl font-black">
+                    $97<span className="text-sm">/year</span>
+                    <span className="block text-xs font-bold text-primary">Locked annual rate</span>
+                  </strong>
+                  <span className="ml-auto text-right text-[11px] text-muted-foreground">
+                    <span className="line-through">$500</span> standard/year
+                  </span>
+                </div>
+                <ul className="space-y-1.5">
+                  {benefits.map(({ icon: Icon, text }) => (
+                    <li key={text} className="flex gap-2 text-[13px] leading-5">
+                      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                      <span>{text}</span>
                     </li>
                   ))}
                 </ul>
-                <div className="mt-6 rounded-2xl border border-primary/25 bg-primary/[0.06] p-4">
-                  <div className="flex items-end justify-between gap-4">
-                    <div>
-                      <p className="text-xs font-bold uppercase tracking-wider text-primary">
-                        Locked annual rate
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        Standard membership $500/year
-                      </p>
-                    </div>
-                    <p className="text-right">
-                      <span className="block text-3xl font-black tabular-nums">$97</span>
-                      <span className="text-xs text-muted-foreground">/year</span>
-                    </p>
-                  </div>
-                  <p className="mt-3 text-xs leading-5 text-muted-foreground">
-                    Initial term and renewals are $97 while continuously active. Cancel card renewal
-                    anytime; access continues through the paid year.
-                  </p>
-                </div>
-                {activeBenefits ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setOpen(false);
-                      void navigate({ to: "/members" });
-                    }}
-                    className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-action px-5 text-sm font-bold text-primary-foreground"
+                {hasMembership ? (
+                  <Link
+                    to="/members"
+                    onClick={() => close(false)}
+                    className="mt-5 flex min-h-11 items-center justify-center rounded-xl bg-action font-bold text-primary-foreground"
                   >
-                    <Check className="h-4 w-4" /> Open My Access
-                  </button>
-                ) : optionsQuery.isLoading ? (
-                  <p className="mt-5 text-center text-sm text-muted-foreground">
-                    Checking secure checkout availability…
-                  </p>
-                ) : optionsQuery.isError || !optionsQuery.data?.enabled ? (
-                  <section className="mt-5 rounded-xl border border-border bg-secondary/50 p-4 text-center text-sm">
-                    <p
-                      role={optionsQuery.isError ? "alert" : "status"}
-                      className="font-semibold text-foreground"
-                    >
-                      {optionsQuery.isError
-                        ? "Checkout availability could not be loaded."
-                        : "Enrollment is currently closed."}
-                    </p>
-                    <p className="mt-2 text-muted-foreground">
-                      Existing members can still log in to their library and My Access.
-                    </p>
-                    {optionsQuery.isError ? (
-                      <button
-                        type="button"
-                        onClick={() => void optionsQuery.refetch()}
-                        className="mt-3 min-h-11 rounded-lg border border-border px-4 font-semibold"
-                      >
-                        Try again
-                      </button>
-                    ) : null}
-                    <Link
-                      to={user ? "/members" : "/login"}
-                      search={user ? {} : { redirect: "/members" }}
-                      onClick={() => setOpen(false)}
-                      className="mt-4 flex min-h-11 items-center justify-center rounded-xl bg-action px-4 font-bold text-primary-foreground"
-                    >
-                      {user ? "Open My Access" : "Existing member? Log in"}
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setOpen(false);
-                        void navigate({ to: "/", search: (previous) => previous });
-                      }}
-                      className="mt-2 flex min-h-11 w-full items-center justify-center rounded-xl border border-border font-semibold"
-                    >
-                      Back to beats
-                    </button>
-                  </section>
+                    Open My Access
+                  </Link>
                 ) : (
-                  <div className="mt-5 space-y-3">
-                    {!user ? (
-                      <label className="block text-left text-xs font-semibold">
-                        Email for your purchase and account link
-                        <input
-                          required
-                          type="email"
-                          autoComplete="email"
-                          value={guestEmail}
-                          onChange={(event) => setGuestEmail(event.target.value)}
-                          placeholder="you@example.com"
-                          className="mt-1.5 h-11 w-full rounded-xl border border-input bg-background px-3 text-sm font-normal"
-                        />
-                      </label>
-                    ) : null}
-                    <button
-                      type="button"
-                      disabled={
-                        !optionsQuery.data.cardAvailable ||
-                        (!user && !/^\S+@\S+\.\S+$/.test(guestEmail.trim()))
-                      }
-                      onClick={() => setBillingKind("card_subscription")}
-                      className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-action px-5 text-sm font-bold text-primary-foreground hover:bg-action/90 disabled:opacity-45"
-                    >
-                      Lock in my rate — $97/year by card
-                    </button>
-                    <p className="text-center text-[11px] leading-5 text-muted-foreground">
-                      Auto-renews annually at $97 while active. Cancel anytime; access continues
-                      through the paid term.
+                  <form
+                    noValidate
+                    onSubmit={submit}
+                    className="ph-no-capture rr-block mt-3 space-y-2"
+                    data-private="true"
+                    data-hj-suppress="true"
+                    onChange={(event) => event.stopPropagation()}
+                    onInput={(event) => event.stopPropagation()}
+                  >
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {(
+                        [
+                          {
+                            key: "name",
+                            label: "Full name / artist name",
+                            type: "text",
+                            auto: "name",
+                            mode: "text",
+                            max: 160,
+                          },
+                          {
+                            key: "email",
+                            label: "Email",
+                            type: "email",
+                            auto: "email",
+                            mode: "email",
+                            max: 254,
+                          },
+                          {
+                            key: "phone",
+                            label: "Phone number",
+                            type: "tel",
+                            auto: "tel",
+                            mode: "tel",
+                            max: 30,
+                          },
+                        ] as const
+                      ).map((field) => (
+                        <div
+                          key={field.key}
+                          className={field.key === "name" ? "sm:col-span-2" : ""}
+                        >
+                          <label htmlFor={`reveal-${field.key}`} className="text-xs font-semibold">
+                            {field.label}
+                          </label>
+                          <input
+                            id={`reveal-${field.key}`}
+                            name={field.key}
+                            type={field.type}
+                            inputMode={field.mode}
+                            autoComplete={field.auto}
+                            maxLength={field.max}
+                            required
+                            value={contact[field.key]}
+                            onChange={(event) =>
+                              setContact((previous) => ({
+                                ...previous,
+                                [field.key]: event.target.value,
+                              }))
+                            }
+                            aria-invalid={Boolean(errors[field.key])}
+                            aria-describedby={
+                              errors[field.key] ? `reveal-${field.key}-error` : undefined
+                            }
+                            className="mt-1 h-11 w-full rounded-lg border border-input bg-background px-3 text-base"
+                          />
+                          {errors[field.key] ? (
+                            <p
+                              role="alert"
+                              id={`reveal-${field.key}-error`}
+                              className="mt-1 text-xs text-destructive"
+                            >
+                              {errors[field.key]}
+                            </p>
+                          ) : null}
+                        </div>
+                      ))}
+                    </div>
+                    <p className="text-[11px] leading-4 text-muted-foreground">
+                      For your checkout and account only. No password or marketing signup.
                     </p>
-                    {optionsQuery.data.payLaterAvailable ? (
-                      <div className="border-t border-border pt-3">
-                        <button
-                          type="button"
-                          disabled={!user && !/^\S+@\S+\.\S+$/.test(guestEmail.trim())}
-                          onClick={() => setBillingKind("one_time")}
-                          className="inline-flex h-11 w-full items-center justify-center rounded-xl border border-primary/35 px-5 text-sm font-bold text-primary hover:bg-primary/10 disabled:opacity-45"
-                        >
-                          One annual payment / pay later with Stripe
-                        </button>
-                        <p className="mt-2 text-center text-[11px] leading-5 text-muted-foreground">
-                          Klarna or Afterpay appears only when Stripe and the provider offer it for
-                          your purchase. Approval and provider terms are not guaranteed. Full
-                          membership price: $97. No auto-renewal; manually renew at $97 while
-                          active.
-                        </p>
-                      </div>
+                    {enabled && options.data?.payLaterAvailable ? (
+                      <fieldset className="space-y-1 text-xs">
+                        <legend className="font-semibold">Payment choice</legend>
+                        <label className="flex min-h-11 items-center gap-2">
+                          <input
+                            type="radio"
+                            name="billing"
+                            checked={billingKind === "card_subscription"}
+                            onChange={() => setBillingKind("card_subscription")}
+                          />{" "}
+                          Annual card membership
+                        </label>
+                        <label className="flex min-h-11 items-center gap-2">
+                          <input
+                            type="radio"
+                            name="billing"
+                            checked={billingKind === "one_time"}
+                            onChange={() => setBillingKind("one_time")}
+                          />{" "}
+                          One annual payment / eligible Stripe pay later
+                        </label>
+                      </fieldset>
                     ) : null}
-                    {!user ? (
-                      <p className="text-center text-[11px] text-muted-foreground">
-                        New here? Stripe collects your email, then your purchase delivers a private
-                        account link.{" "}
-                        <Link
-                          to="/login"
-                          search={{ redirect: "/members" }}
-                          onClick={() => setOpen(false)}
-                          className="text-foreground underline"
-                        >
-                          Existing members can log in first.
-                        </Link>
+                    <p className="text-[11px] leading-4 text-muted-foreground">
+                      {billingKind === "card_subscription"
+                        ? "Card: $97 today and auto-renews yearly at $97 while continuously active. Cancel the next renewal anytime; benefits last through your paid year."
+                        : "One-time: full annual price $97, no automatic renewal. Manually renew at $97 while continuously active. Stripe shows Klarna/Afterpay only when eligible; approval and provider terms are not guaranteed."}
+                    </p>
+                    <details className="text-[11px] text-muted-foreground">
+                      <summary className="flex min-h-11 cursor-pointer items-center font-semibold">
+                        About eligible Stripe pay later
+                      </summary>
+                      <p className="leading-4">
+                        Separate one-time annual checkout costs $97 and does not auto-renew.
+                        Manually renew at $97 while continuously active. Klarna or Afterpay appears
+                        only when Stripe and the provider offer it; approval and provider terms are
+                        not guaranteed. No in-house installments.
+                      </p>
+                    </details>
+                    {!enabled ? (
+                      <p
+                        role={options.isError ? "alert" : "status"}
+                        className="text-xs font-semibold text-foreground"
+                      >
+                        {options.isLoading
+                          ? "Checking availability…"
+                          : options.isError
+                            ? "Availability could not be checked. Nothing will be submitted."
+                            : "Enrollment is closed. Preview only — your details won’t be submitted or saved."}
                       </p>
                     ) : null}
-                  </div>
+                    {error ? (
+                      <p role="alert" className="text-sm text-destructive">
+                        {error}
+                      </p>
+                    ) : null}
+                    <button
+                      type="submit"
+                      disabled={
+                        !maySubmitReveal(enabled, pending) ||
+                        (billingKind === "card_subscription" && !options.data?.cardAvailable)
+                      }
+                      className="flex h-12 w-full items-center justify-center rounded-xl bg-action text-sm font-bold text-primary-foreground disabled:opacity-45"
+                    >
+                      {pending ? "Opening secure checkout…" : "Lock in my rate — $97/year"}
+                    </button>
+                  </form>
                 )}
-              </div>
-            ) : (
-              <div className="mt-5 min-h-116 overflow-hidden rounded-2xl border border-border bg-background">
-                <EmbeddedCheckoutProvider
-                  key={billingKind}
-                  stripe={getStripe()}
-                  options={{ fetchClientSecret }}
+                <button
+                  type="button"
+                  onClick={() => close(false)}
+                  className="mt-2 min-h-11 w-full rounded-xl text-sm font-semibold text-muted-foreground"
                 >
-                  <EmbeddedCheckout />
-                </EmbeddedCheckoutProvider>
-              </div>
+                  Back to beats
+                </button>
+              </>
             )}
           </div>
         </SheetContent>
       </Sheet>
-    </AllAccessOfferContext.Provider>
+    </OfferContext.Provider>
   );
 }

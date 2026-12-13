@@ -21,7 +21,6 @@ import { usePlayer } from "@/components/store/player-provider";
 import { useSavedBeats } from "@/hooks/use-saved-beats";
 import { trackPurchaseFunnel } from "@/lib/purchase-attribution";
 import { rankCatalogMatches } from "@/lib/catalog-search";
-import { AllAccessCatalogBanner } from "@/components/all-access/catalog-upsell";
 
 const searchSchema = z.object({
   view: fallback(z.string(), "browse").default("browse"),
@@ -285,7 +284,6 @@ function StorePage() {
           ) : null}
         </div>
 
-        {view === "browse" ? <AllAccessCatalogBanner /> : null}
 
         {results.length === 0 ? (
           <div className="px-6 py-16 text-center">
