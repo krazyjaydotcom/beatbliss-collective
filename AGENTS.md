@@ -19,3 +19,4 @@
 - Only the catalog logo activation counter may open the secret offer; public routes and nonmember navigation never promote it. Keep reveal state in memory and reset on idle/dismissal to preserve catalog context.
 - Secret checkout contact uses the shared client/server schema and private Access Applications source, never the marketing submitter; activation and existing-membership checks precede any capture or Stripe write. Never put contact fields in URLs, metadata, analytics or logs.
 - Customers projects private All Access checkout contacts, profiles, pending claims and verified payments only after server-side admin authorization; merge by normalized email and dedupe payment identifiers per environment without creating marketing prospects.
+- Purchase audio uses only loader-authorized URLs, fetches unchanged bytes to named blobs, and offers a ready-state save/share gesture plus explicit open-file fallback; never alter preview-player URLs to force downloads.

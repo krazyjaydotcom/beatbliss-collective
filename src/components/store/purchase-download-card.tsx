@@ -2,6 +2,7 @@ import { purchaseAgreementText } from "@/lib/beat-credits";
 import { Download as DownloadIcon, FileText, Music } from "lucide-react";
 import { generateAgreementPdf, type AgreementData } from "@/lib/agreement-pdf";
 import type { PurchaseDownload } from "@/lib/download-link.functions";
+import { AudioDownloadButton } from "./audio-download-button";
 
 // Shared presentation for a purchase's files + signed agreement.
 // Rendered by /d/<short_code> and the legacy /download/<token> route.
@@ -16,7 +17,12 @@ export function PurchaseDownloadCard({ data }: { data: PurchaseDownload }) {
       producer_name: data.creditSnapshot?.production_credit || "KRAZYJAYDOTCOM",
       license_type: data.licenseLabel,
       credits_used: 0,
-      file_type: data.licenseTier === "nonexclusive" ? "MP3" : data.licenseTier === "trackout" ? "WAV + MP3 + STEMs" : "WAV + MP3",
+      file_type:
+        data.licenseTier === "nonexclusive"
+          ? "MP3"
+          : data.licenseTier === "trackout"
+            ? "WAV + MP3 + STEMs"
+            : "WAV + MP3",
       accepted_at: data.createdAt,
       agreement_text: purchaseAgreementText(data.rightsText, data.amountCents, data.creditSnapshot),
     };
@@ -29,30 +35,44 @@ export function PurchaseDownloadCard({ data }: { data: PurchaseDownload }) {
         {data.coverUrl ? (
           <img src={data.coverUrl} alt="" className="h-16 w-16 rounded-xl object-cover" />
         ) : (
-          <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-muted"><Music className="h-6 w-6 text-muted-foreground" /></div>
+          <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-muted">
+            <Music className="h-6 w-6 text-muted-foreground" />
+          </div>
         )}
         <div className="min-w-0">
-          <h1 className="truncate text-xl font-bold tracking-tight text-foreground">{data.beatTitle}</h1>
-          <p className="text-sm text-muted-foreground">{data.licenseLabel} · ${(data.amountCents / 100).toFixed(2)}</p>
+          <h1 className="truncate text-xl font-bold tracking-tight text-foreground">
+            {data.beatTitle}
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            {data.licenseLabel} · ${(data.amountCents / 100).toFixed(2)}
+          </p>
         </div>
       </div>
 
       <div className="mt-6 space-y-2">
         {data.mp3Url && (
-          <a href={data.mp3Url} download target="_blank" rel="noopener noreferrer"
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary text-sm font-semibold text-primary-foreground">
-            <DownloadIcon className="h-4 w-4" /> Download MP3
-          </a>
+          <AudioDownloadButton
+            key={data.mp3Url}
+            url={data.mp3Url}
+            title={data.beatTitle}
+            format="mp3"
+          />
         )}
         {data.wavUrl && (
-          <a href={data.wavUrl} download target="_blank" rel="noopener noreferrer"
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary text-sm font-semibold text-primary-foreground">
-            <DownloadIcon className="h-4 w-4" /> Download WAV
-          </a>
+          <AudioDownloadButton
+            key={data.wavUrl}
+            url={data.wavUrl}
+            title={data.beatTitle}
+            format="wav"
+          />
         )}
         {data.stemsUrl ? (
-          <a href={data.stemsUrl} target="_blank" rel="noopener noreferrer"
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary text-sm font-semibold text-primary-foreground">
+          <a
+            href={data.stemsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary text-sm font-semibold text-primary-foreground"
+          >
             <DownloadIcon className="h-4 w-4" /> Download STEMs
           </a>
         ) : data.licenseTier === "trackout" ? (
@@ -60,8 +80,11 @@ export function PurchaseDownloadCard({ data }: { data: PurchaseDownload }) {
             Your STEMs are being prepared and will be emailed within 24 hours.
           </p>
         ) : null}
-        <button type="button" onClick={downloadPdf}
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-border text-sm font-semibold text-foreground hover:bg-accent">
+        <button
+          type="button"
+          onClick={downloadPdf}
+          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-border text-sm font-semibold text-foreground hover:bg-accent"
+        >
           <FileText className="h-4 w-4" /> Download license agreement (PDF)
         </button>
       </div>
