@@ -3,34 +3,39 @@ import { ArrowRight, Check, Crown, LibraryBig } from "lucide-react";
 import { toast } from "sonner";
 import type { StoreBeat } from "@/lib/store.functions";
 import { useAllAccessDemo } from "@/lib/all-access-demo";
+import { useAllAccessOffer } from "@/components/all-access/offer-sheet";
 
 export function AllAccessCatalogBanner() {
+  const { openOffer } = useAllAccessOffer();
   return (
     <div className="px-3 pt-3 sm:px-6">
-      <Link
-        to="/access"
-        className="group flex min-h-12 items-center gap-3 rounded-xl border border-gold/25 bg-gold/[0.06] px-3 py-2 text-left transition-colors hover:bg-gold/10"
-      >
+      <div className="flex min-h-12 flex-wrap items-center gap-3 rounded-xl border border-gold/25 bg-gold/[0.06] px-3 py-2">
         <Crown className="h-4 w-4 shrink-0 text-gold" />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-xs font-bold uppercase tracking-[0.1em] text-gold">
-            KRAZYJAY ALL ACCESS
-          </span>
-          <span className="block truncate text-[11px] text-muted-foreground">
-            Unlimited WAV+MP3 claims · private guidance · member voting
-          </span>
-        </span>
-        <span className="hidden shrink-0 text-xs font-semibold text-foreground sm:inline">
-          Explore membership
-        </span>
-        <ArrowRight className="h-4 w-4 shrink-0 text-gold transition-transform group-hover:translate-x-0.5" />
-      </Link>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-xs font-bold text-gold">Get All Access</p>
+          <p className="text-[11px] leading-4 text-muted-foreground">
+            Unlimited eligible beats · Ask Jay monthly · Vote
+          </p>
+        </div>
+        <p className="order-last w-full shrink-0 pl-7 text-left text-[10px] text-muted-foreground md:order-none md:w-auto md:pl-0 md:text-right md:text-[11px]">
+          <span className="line-through">$500 standard</span>{" "}
+          <strong className="text-foreground">$150/year locked</strong>
+        </p>
+        <button
+          type="button"
+          onClick={openOffer}
+          className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-gold/30 px-2.5 text-[11px] font-bold text-gold hover:bg-gold/10"
+        >
+          Learn More <ArrowRight className="h-3.5 w-3.5" />
+        </button>
+      </div>
     </div>
   );
 }
 
 export function AllAccessLicenseUpsell({ beat }: { beat: StoreBeat }) {
   const { state, activeBenefits, claimDemoBeat } = useAllAccessDemo();
+  const { openOffer } = useAllAccessOffer();
   const claim = state.claims.find((item) => item.beatId === beat.id);
 
   if (claim) {
@@ -69,13 +74,14 @@ export function AllAccessLicenseUpsell({ beat }: { beat: StoreBeat }) {
   }
 
   return (
-    <Link
-      to="/access"
-      className="mb-2 flex min-h-9 items-center gap-2 rounded-lg border border-gold/20 bg-gold/[0.045] px-3 py-1.5 text-[11px] text-muted-foreground hover:bg-gold/[0.08]"
+    <button
+      type="button"
+      onClick={openOffer}
+      className="mb-2 flex min-h-9 w-full items-center gap-2 rounded-lg border border-gold/20 bg-gold/[0.045] px-3 py-1.5 text-left text-[11px] text-muted-foreground hover:bg-gold/[0.08]"
     >
       <Crown className="h-3.5 w-3.5 shrink-0 text-gold" />
-      <span className="min-w-0 flex-1 truncate">All Access: Unlimited WAV+MP3 + guidance</span>
-      <span className="shrink-0 font-semibold text-gold">View demo</span>
-    </Link>
+      <span className="min-w-0 flex-1 truncate">Get All Access · Unlimited eligible beats</span>
+      <span className="shrink-0 font-semibold text-gold">Learn More</span>
+    </button>
   );
 }

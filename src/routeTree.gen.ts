@@ -77,6 +77,7 @@ import { Route as AuthenticatedAdminHomeGalleryRouteImport } from './routes/_aut
 import { Route as AuthenticatedAdminImportRouteImport } from './routes/_authenticated/admin/import'
 import { Route as AuthenticatedAdminInvitesRouteImport } from './routes/_authenticated/admin/invites'
 import { Route as AuthenticatedAdminMembersRouteImport } from './routes/_authenticated/admin/members'
+import { Route as AuthenticatedAdminMembershipsRouteImport } from './routes/_authenticated/admin/memberships'
 import { Route as AuthenticatedAdminOfferPageRouteImport } from './routes/_authenticated/admin/offer-page'
 import { Route as AuthenticatedAdminOnlineRouteImport } from './routes/_authenticated/admin/online'
 import { Route as AuthenticatedAdminSalesRouteImport } from './routes/_authenticated/admin/sales'
@@ -92,6 +93,10 @@ import { Route as ApiPublicBeatLookupRouteImport } from './routes/api/public/bea
 import { Route as ApiPublicDownloadBeatRouteImport } from './routes/api/public/download-beat'
 import { Route as BSlugOfferRouteImport } from './routes/b.$slug.offer'
 import { Route as AuthenticatedAdminFunnelsIdRouteImport } from './routes/_authenticated/admin/funnels_.$id'
+import { Route as AuthenticatedAdminMembershipsIndexRouteImport } from './routes/_authenticated/admin/memberships/index'
+import { Route as AuthenticatedAdminMembershipsQuestionsRouteImport } from './routes/_authenticated/admin/memberships/questions'
+import { Route as AuthenticatedAdminMembershipsSettingsRouteImport } from './routes/_authenticated/admin/memberships/settings'
+import { Route as AuthenticatedAdminMembershipsVotingRouteImport } from './routes/_authenticated/admin/memberships/voting'
 import { Route as ApiPublicPaymentsAllAccessWebhookRouteImport } from './routes/api/public/payments/all-access-webhook'
 import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
@@ -458,6 +463,12 @@ const AuthenticatedAdminMembersRoute =
     path: '/members',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminMembershipsRoute =
+  AuthenticatedAdminMembershipsRouteImport.update({
+    id: '/memberships',
+    path: '/memberships',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminOfferPageRoute =
   AuthenticatedAdminOfferPageRouteImport.update({
     id: '/offer-page',
@@ -539,6 +550,30 @@ const AuthenticatedAdminFunnelsIdRoute =
     id: '/funnels_/$id',
     path: '/funnels/$id',
     getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminMembershipsIndexRoute =
+  AuthenticatedAdminMembershipsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedAdminMembershipsRoute,
+  } as any)
+const AuthenticatedAdminMembershipsQuestionsRoute =
+  AuthenticatedAdminMembershipsQuestionsRouteImport.update({
+    id: '/questions',
+    path: '/questions',
+    getParentRoute: () => AuthenticatedAdminMembershipsRoute,
+  } as any)
+const AuthenticatedAdminMembershipsSettingsRoute =
+  AuthenticatedAdminMembershipsSettingsRouteImport.update({
+    id: '/settings',
+    path: '/settings',
+    getParentRoute: () => AuthenticatedAdminMembershipsRoute,
+  } as any)
+const AuthenticatedAdminMembershipsVotingRoute =
+  AuthenticatedAdminMembershipsVotingRouteImport.update({
+    id: '/voting',
+    path: '/voting',
+    getParentRoute: () => AuthenticatedAdminMembershipsRoute,
   } as any)
 const ApiPublicPaymentsAllAccessWebhookRoute =
   ApiPublicPaymentsAllAccessWebhookRouteImport.update({
@@ -636,6 +671,7 @@ export interface FileRoutesByFullPath {
   '/admin/import': typeof AuthenticatedAdminImportRoute
   '/admin/invites': typeof AuthenticatedAdminInvitesRoute
   '/admin/members': typeof AuthenticatedAdminMembersRoute
+  '/admin/memberships': typeof AuthenticatedAdminMembershipsRouteWithChildren
   '/admin/offer-page': typeof AuthenticatedAdminOfferPageRoute
   '/admin/online': typeof AuthenticatedAdminOnlineRoute
   '/admin/sales': typeof AuthenticatedAdminSalesRoute
@@ -652,11 +688,15 @@ export interface FileRoutesByFullPath {
   '/b/$slug/offer': typeof BSlugOfferRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/admin/funnels/$id': typeof AuthenticatedAdminFunnelsIdRoute
+  '/admin/memberships/questions': typeof AuthenticatedAdminMembershipsQuestionsRoute
+  '/admin/memberships/settings': typeof AuthenticatedAdminMembershipsSettingsRoute
+  '/admin/memberships/voting': typeof AuthenticatedAdminMembershipsVotingRoute
   '/api/public/payments/all-access-webhook': typeof ApiPublicPaymentsAllAccessWebhookRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
+  '/admin/memberships/': typeof AuthenticatedAdminMembershipsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -739,11 +779,15 @@ export interface FileRoutesByTo {
   '/b/$slug/offer': typeof BSlugOfferRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/admin/funnels/$id': typeof AuthenticatedAdminFunnelsIdRoute
+  '/admin/memberships/questions': typeof AuthenticatedAdminMembershipsQuestionsRoute
+  '/admin/memberships/settings': typeof AuthenticatedAdminMembershipsSettingsRoute
+  '/admin/memberships/voting': typeof AuthenticatedAdminMembershipsVotingRoute
   '/api/public/payments/all-access-webhook': typeof ApiPublicPaymentsAllAccessWebhookRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
+  '/admin/memberships': typeof AuthenticatedAdminMembershipsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -814,6 +858,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/import': typeof AuthenticatedAdminImportRoute
   '/_authenticated/admin/invites': typeof AuthenticatedAdminInvitesRoute
   '/_authenticated/admin/members': typeof AuthenticatedAdminMembersRoute
+  '/_authenticated/admin/memberships': typeof AuthenticatedAdminMembershipsRouteWithChildren
   '/_authenticated/admin/offer-page': typeof AuthenticatedAdminOfferPageRoute
   '/_authenticated/admin/online': typeof AuthenticatedAdminOnlineRoute
   '/_authenticated/admin/sales': typeof AuthenticatedAdminSalesRoute
@@ -830,11 +875,15 @@ export interface FileRoutesById {
   '/b/$slug/offer': typeof BSlugOfferRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/admin/funnels_/$id': typeof AuthenticatedAdminFunnelsIdRoute
+  '/_authenticated/admin/memberships/questions': typeof AuthenticatedAdminMembershipsQuestionsRoute
+  '/_authenticated/admin/memberships/settings': typeof AuthenticatedAdminMembershipsSettingsRoute
+  '/_authenticated/admin/memberships/voting': typeof AuthenticatedAdminMembershipsVotingRoute
   '/api/public/payments/all-access-webhook': typeof ApiPublicPaymentsAllAccessWebhookRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
+  '/_authenticated/admin/memberships/': typeof AuthenticatedAdminMembershipsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -905,6 +954,7 @@ export interface FileRouteTypes {
     | '/admin/import'
     | '/admin/invites'
     | '/admin/members'
+    | '/admin/memberships'
     | '/admin/offer-page'
     | '/admin/online'
     | '/admin/sales'
@@ -921,11 +971,15 @@ export interface FileRouteTypes {
     | '/b/$slug/offer'
     | '/admin/'
     | '/admin/funnels/$id'
+    | '/admin/memberships/questions'
+    | '/admin/memberships/settings'
+    | '/admin/memberships/voting'
     | '/api/public/payments/all-access-webhook'
     | '/api/public/payments/webhook'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
+    | '/admin/memberships/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -1008,11 +1062,15 @@ export interface FileRouteTypes {
     | '/b/$slug/offer'
     | '/admin'
     | '/admin/funnels/$id'
+    | '/admin/memberships/questions'
+    | '/admin/memberships/settings'
+    | '/admin/memberships/voting'
     | '/api/public/payments/all-access-webhook'
     | '/api/public/payments/webhook'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
+    | '/admin/memberships'
   id:
     | '__root__'
     | '/'
@@ -1082,6 +1140,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/import'
     | '/_authenticated/admin/invites'
     | '/_authenticated/admin/members'
+    | '/_authenticated/admin/memberships'
     | '/_authenticated/admin/offer-page'
     | '/_authenticated/admin/online'
     | '/_authenticated/admin/sales'
@@ -1098,11 +1157,15 @@ export interface FileRouteTypes {
     | '/b/$slug/offer'
     | '/_authenticated/admin/'
     | '/_authenticated/admin/funnels_/$id'
+    | '/_authenticated/admin/memberships/questions'
+    | '/_authenticated/admin/memberships/settings'
+    | '/_authenticated/admin/memberships/voting'
     | '/api/public/payments/all-access-webhook'
     | '/api/public/payments/webhook'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
+    | '/_authenticated/admin/memberships/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1626,6 +1689,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminMembersRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/memberships': {
+      id: '/_authenticated/admin/memberships'
+      path: '/memberships'
+      fullPath: '/admin/memberships'
+      preLoaderRoute: typeof AuthenticatedAdminMembershipsRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/offer-page': {
       id: '/_authenticated/admin/offer-page'
       path: '/offer-page'
@@ -1731,6 +1801,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminFunnelsIdRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/memberships/': {
+      id: '/_authenticated/admin/memberships/'
+      path: '/'
+      fullPath: '/admin/memberships/'
+      preLoaderRoute: typeof AuthenticatedAdminMembershipsIndexRouteImport
+      parentRoute: typeof AuthenticatedAdminMembershipsRoute
+    }
+    '/_authenticated/admin/memberships/questions': {
+      id: '/_authenticated/admin/memberships/questions'
+      path: '/questions'
+      fullPath: '/admin/memberships/questions'
+      preLoaderRoute: typeof AuthenticatedAdminMembershipsQuestionsRouteImport
+      parentRoute: typeof AuthenticatedAdminMembershipsRoute
+    }
+    '/_authenticated/admin/memberships/settings': {
+      id: '/_authenticated/admin/memberships/settings'
+      path: '/settings'
+      fullPath: '/admin/memberships/settings'
+      preLoaderRoute: typeof AuthenticatedAdminMembershipsSettingsRouteImport
+      parentRoute: typeof AuthenticatedAdminMembershipsRoute
+    }
+    '/_authenticated/admin/memberships/voting': {
+      id: '/_authenticated/admin/memberships/voting'
+      path: '/voting'
+      fullPath: '/admin/memberships/voting'
+      preLoaderRoute: typeof AuthenticatedAdminMembershipsVotingRouteImport
+      parentRoute: typeof AuthenticatedAdminMembershipsRoute
+    }
     '/api/public/payments/all-access-webhook': {
       id: '/api/public/payments/all-access-webhook'
       path: '/api/public/payments/all-access-webhook'
@@ -1769,6 +1867,30 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedAdminMembershipsRouteChildren {
+  AuthenticatedAdminMembershipsQuestionsRoute: typeof AuthenticatedAdminMembershipsQuestionsRoute
+  AuthenticatedAdminMembershipsSettingsRoute: typeof AuthenticatedAdminMembershipsSettingsRoute
+  AuthenticatedAdminMembershipsVotingRoute: typeof AuthenticatedAdminMembershipsVotingRoute
+  AuthenticatedAdminMembershipsIndexRoute: typeof AuthenticatedAdminMembershipsIndexRoute
+}
+
+const AuthenticatedAdminMembershipsRouteChildren: AuthenticatedAdminMembershipsRouteChildren =
+  {
+    AuthenticatedAdminMembershipsQuestionsRoute:
+      AuthenticatedAdminMembershipsQuestionsRoute,
+    AuthenticatedAdminMembershipsSettingsRoute:
+      AuthenticatedAdminMembershipsSettingsRoute,
+    AuthenticatedAdminMembershipsVotingRoute:
+      AuthenticatedAdminMembershipsVotingRoute,
+    AuthenticatedAdminMembershipsIndexRoute:
+      AuthenticatedAdminMembershipsIndexRoute,
+  }
+
+const AuthenticatedAdminMembershipsRouteWithChildren =
+  AuthenticatedAdminMembershipsRoute._addFileChildren(
+    AuthenticatedAdminMembershipsRouteChildren,
+  )
+
 interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminAccessRoute: typeof AuthenticatedAdminAccessRoute
   AuthenticatedAdminAccessApplicationsRoute: typeof AuthenticatedAdminAccessApplicationsRoute
@@ -1792,6 +1914,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminImportRoute: typeof AuthenticatedAdminImportRoute
   AuthenticatedAdminInvitesRoute: typeof AuthenticatedAdminInvitesRoute
   AuthenticatedAdminMembersRoute: typeof AuthenticatedAdminMembersRoute
+  AuthenticatedAdminMembershipsRoute: typeof AuthenticatedAdminMembershipsRouteWithChildren
   AuthenticatedAdminOfferPageRoute: typeof AuthenticatedAdminOfferPageRoute
   AuthenticatedAdminOnlineRoute: typeof AuthenticatedAdminOnlineRoute
   AuthenticatedAdminSalesRoute: typeof AuthenticatedAdminSalesRoute
@@ -1829,6 +1952,8 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminImportRoute: AuthenticatedAdminImportRoute,
   AuthenticatedAdminInvitesRoute: AuthenticatedAdminInvitesRoute,
   AuthenticatedAdminMembersRoute: AuthenticatedAdminMembersRoute,
+  AuthenticatedAdminMembershipsRoute:
+    AuthenticatedAdminMembershipsRouteWithChildren,
   AuthenticatedAdminOfferPageRoute: AuthenticatedAdminOfferPageRoute,
   AuthenticatedAdminOnlineRoute: AuthenticatedAdminOnlineRoute,
   AuthenticatedAdminSalesRoute: AuthenticatedAdminSalesRoute,

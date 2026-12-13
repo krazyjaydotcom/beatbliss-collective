@@ -50,7 +50,12 @@ export const Route = createFileRoute("/_authenticated/admin")({
   component: AdminLayout,
 });
 
-type NavItem = { to: string; label: string; icon: React.ComponentType<{ className?: string }>; exact?: boolean };
+type NavItem = {
+  to: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  exact?: boolean;
+};
 
 export const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
   {
@@ -61,7 +66,6 @@ export const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
       { to: "/admin/tasks", label: "Tasks", icon: CheckSquare },
       { to: "/admin/beats", label: "Catalog", icon: Music },
       { to: "/admin/email", label: "Email", icon: Mail },
-
     ],
   },
   {
@@ -79,6 +83,7 @@ export const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
       { to: "/admin/sales", label: "Sales & Downloads", icon: Wallet },
       { to: "/admin/analytics", label: "Analytics", icon: BarChart3 },
       { to: "/admin/members", label: "Members", icon: Users },
+      { to: "/admin/memberships", label: "Memberships", icon: Crown },
       { to: "/access/admin", label: "All Access Demo", icon: Crown },
       { to: "/admin/agreements", label: "Agreements", icon: FileText },
     ],
@@ -134,7 +139,15 @@ function useNow() {
   return now;
 }
 
-function NavLinkRow({ item, path, onNavigate }: { item: NavItem; path: string; onNavigate?: () => void }) {
+function NavLinkRow({
+  item,
+  path,
+  onNavigate,
+}: {
+  item: NavItem;
+  path: string;
+  onNavigate?: () => void;
+}) {
   const active = isActive(path, item);
   const Icon = item.icon;
   return (
@@ -184,7 +197,11 @@ function AdminLayout() {
     );
   }
 
-  const dateStr = now.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+  const dateStr = now.toLocaleDateString(undefined, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
   const timeStr = now.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 
   return (
@@ -210,7 +227,10 @@ function AdminLayout() {
             <Link to="/" className="min-w-0">
               <KrazyLogo className="text-sm sm:text-base" />
             </Link>
-            <Badge variant="outline" className="hidden border-primary/40 bg-primary/10 text-primary sm:inline-flex">
+            <Badge
+              variant="outline"
+              className="hidden border-primary/40 bg-primary/10 text-primary sm:inline-flex"
+            >
               ADMIN
             </Badge>
           </div>
@@ -223,7 +243,9 @@ function AdminLayout() {
               Records &amp; Trash
             </button>
             <div className="hidden text-right sm:block">
-              <div className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">{dateStr}</div>
+              <div className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+                {dateStr}
+              </div>
               <div className="text-sm font-semibold tabular-nums">{timeStr}</div>
             </div>
           </div>
@@ -261,7 +283,12 @@ function AdminLayout() {
                   </div>
                   <div className="space-y-0.5">
                     {g.items.map((item) => (
-                      <NavLinkRow key={item.to} item={item} path={path} onNavigate={() => setDrawerOpen(false)} />
+                      <NavLinkRow
+                        key={item.to}
+                        item={item}
+                        path={path}
+                        onNavigate={() => setDrawerOpen(false)}
+                      />
                     ))}
                   </div>
                 </div>
@@ -280,7 +307,9 @@ function AdminLayout() {
               </span>
               <select
                 aria-label="Jump to admin page"
-                value={NAV_GROUPS.flatMap((g) => g.items).some((i) => i.to === path) ? path : "/admin"}
+                value={
+                  NAV_GROUPS.flatMap((g) => g.items).some((i) => i.to === path) ? path : "/admin"
+                }
                 onChange={(e) => navigate({ to: e.target.value })}
                 className="h-11 w-full rounded-lg border border-border bg-card px-2 text-xs"
               >
@@ -319,7 +348,11 @@ function AdminLayout() {
                       {navGroup === g.title ? "−" : "+"}
                     </span>
                   </button>
-                  <div id={"admin-nav-" + g.title} hidden={navGroup !== g.title} className="space-y-0.5 px-1 pb-1">
+                  <div
+                    id={"admin-nav-" + g.title}
+                    hidden={navGroup !== g.title}
+                    className="space-y-0.5 px-1 pb-1"
+                  >
                     {g.items.map((item) => (
                       <NavLinkRow key={item.to} item={item} path={path} />
                     ))}
@@ -424,9 +457,10 @@ function RecordsWorkspace({ onClose }: { onClose: () => void }) {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<string[]>([]);
-  const [pending, setPending] = useState<{ action: "delete" | "restore" | "purge"; rows: ManagedRecord[] } | null>(
-    null,
-  );
+  const [pending, setPending] = useState<{
+    action: "delete" | "restore" | "purge";
+    rows: ManagedRecord[];
+  } | null>(null);
   const [confirmation, setConfirmation] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -483,7 +517,9 @@ function RecordsWorkspace({ onClose }: { onClose: () => void }) {
       setSelected([]);
       await queryClient.invalidateQueries();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "The action failed. Please refresh and try again.");
+      setError(
+        err instanceof Error ? err.message : "The action failed. Please refresh and try again.",
+      );
     } finally {
       setBusy(false);
     }
@@ -499,7 +535,8 @@ function RecordsWorkspace({ onClose }: { onClose: () => void }) {
         <DialogHeader>
           <DialogTitle>Records & Trash</DialogTitle>
           <DialogDescription>
-            Manage submitted information and activity. Deleted records stay in Trash until you permanently remove them.
+            Manage submitted information and activity. Deleted records stay in Trash until you
+            permanently remove them.
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-wrap items-end gap-2">
@@ -628,7 +665,9 @@ function RecordsWorkspace({ onClose }: { onClose: () => void }) {
                       type="checkbox"
                       aria-label="Select all records on this page"
                       checked={rows.length > 0 && selected.length === rows.length}
-                      onChange={(event) => setSelected(event.target.checked ? rows.map((row) => row.id) : [])}
+                      onChange={(event) =>
+                        setSelected(event.target.checked ? rows.map((row) => row.id) : [])
+                      }
                     />
                   </th>
                   <th className="py-3">Record</th>
@@ -646,17 +685,23 @@ function RecordsWorkspace({ onClose }: { onClose: () => void }) {
                         checked={selected.includes(row.id)}
                         onChange={(event) =>
                           setSelected((old) =>
-                            event.target.checked ? [...old, row.id] : old.filter((id) => id !== row.id),
+                            event.target.checked
+                              ? [...old, row.id]
+                              : old.filter((id) => id !== row.id),
                           )
                         }
                       />
                     </td>
                     <td className="max-w-[18rem] py-3 pr-2">
                       <div className="truncate font-medium">{row.label}</div>
-                      <div className="truncate text-muted-foreground">{row.email ?? "No email recorded"}</div>
+                      <div className="truncate text-muted-foreground">
+                        {row.email ?? "No email recorded"}
+                      </div>
                       <div className="text-muted-foreground">
                         {row.status}
-                        {row.amount_cents != null ? " · $" + (row.amount_cents / 100).toFixed(2) : ""}
+                        {row.amount_cents != null
+                          ? " · $" + (row.amount_cents / 100).toFixed(2)
+                          : ""}
                       </div>
                       <details className="mt-1 text-muted-foreground">
                         <summary className="cursor-pointer">Record ID</summary>
@@ -756,9 +801,9 @@ function RecordsWorkspace({ onClose }: { onClose: () => void }) {
               ))}
             </ul>
             <p className="text-xs text-muted-foreground">
-              This does not refund payments, change Stripe, reverse credit balances, or retrieve downloaded files.
-              Removing purchases, invites or claims can affect future access that depends on those records. Previously
-              sent emails and notifications cannot be recalled.
+              This does not refund payments, change Stripe, reverse credit balances, or retrieve
+              downloaded files. Removing purchases, invites or claims can affect future access that
+              depends on those records. Previously sent emails and notifications cannot be recalled.
             </p>
             {pending?.action === "purge" && (
               <label className="text-sm">

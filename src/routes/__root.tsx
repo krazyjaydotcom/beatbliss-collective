@@ -16,6 +16,7 @@ import { CartProvider } from "@/components/store/cart-provider";
 import { CartSheet } from "@/components/store/cart-sheet";
 import { Toaster } from "@/components/ui/sonner";
 import { AllAccessDemoProvider } from "@/lib/all-access-demo";
+import { AllAccessOfferProvider } from "@/components/all-access/offer-sheet";
 
 function NotFoundComponent() {
   return (
@@ -80,17 +81,37 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "My Beat Catalog by KRAZYJAYDOTCOM" },
-      { name: "description", content: "A private beat catalog experience meant to help artists find their next level of success. Apply For Access today." },
+      {
+        name: "description",
+        content:
+          "A private beat catalog experience meant to help artists find their next level of success. Apply For Access today.",
+      },
       { name: "author", content: "Lovable" },
       { property: "og:title", content: "My Beat Catalog by KRAZYJAYDOTCOM" },
-      { property: "og:description", content: "A private beat catalog experience meant to help artists find their next level of success. Apply For Access today." },
+      {
+        property: "og:description",
+        content:
+          "A private beat catalog experience meant to help artists find their next level of success. Apply For Access today.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
       { name: "twitter:title", content: "My Beat Catalog by KRAZYJAYDOTCOM" },
-      { name: "twitter:description", content: "A private beat catalog experience meant to help artists find their next level of success. Apply For Access today." },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/t7mD0j65UdWJraGB5uo4JzlbwS92/social-images/social-1779420108628-6f374e0d-3192-4464-9b7d-5db977a785b0.webp" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/t7mD0j65UdWJraGB5uo4JzlbwS92/social-images/social-1779420108628-6f374e0d-3192-4464-9b7d-5db977a785b0.webp" },
+      {
+        name: "twitter:description",
+        content:
+          "A private beat catalog experience meant to help artists find their next level of success. Apply For Access today.",
+      },
+      {
+        property: "og:image",
+        content:
+          "https://storage.googleapis.com/gpt-engineer-file-uploads/t7mD0j65UdWJraGB5uo4JzlbwS92/social-images/social-1779420108628-6f374e0d-3192-4464-9b7d-5db977a785b0.webp",
+      },
+      {
+        name: "twitter:image",
+        content:
+          "https://storage.googleapis.com/gpt-engineer-file-uploads/t7mD0j65UdWJraGB5uo4JzlbwS92/social-images/social-1779420108628-6f374e0d-3192-4464-9b7d-5db977a785b0.webp",
+      },
     ],
     links: [
       {
@@ -120,13 +141,11 @@ function RootShell({ children }: { children: React.ReactNode }) {
             __html: `(function(){window.init_tracer=function(){try{if(window.__tracerInit)return;if(typeof Tracer!=='function')return;window.__tracerInit=true;new Tracer({websiteId:"acb3a135-f2f5-4201-90a2-cc061d907b21",async:true,debug:false});}catch(e){}};if(!document.querySelector('script[data-visitortracking-tracer]')){var s=document.createElement('script');s.src='https://app.visitortracking.com/assets/js/tracer.js';s.async=true;s.defer=true;s.setAttribute('data-visitortracking-tracer','true');document.head.appendChild(s);}})();`,
           }}
         />
-
       </head>
       <body>
         {children}
         <Scripts />
       </body>
-
     </html>
   );
 }
@@ -143,7 +162,11 @@ function RootComponent() {
         if (w.__tracerInit) return;
         if (typeof w.Tracer !== "function") return;
         w.__tracerInit = true;
-        new (w.Tracer as new (config: { websiteId: string; async: boolean; debug: boolean }) => unknown)({
+        new (w.Tracer as new (config: {
+          websiteId: string;
+          async: boolean;
+          debug: boolean;
+        }) => unknown)({
           websiteId: "acb3a135-f2f5-4201-90a2-cc061d907b21",
           async: true,
           debug: false,
@@ -153,8 +176,8 @@ function RootComponent() {
       }
     };
 
-    if (!document.querySelector('script[data-visitortracking-tracer]')) {
-      const script = document.createElement('script');
+    if (!document.querySelector("script[data-visitortracking-tracer]")) {
+      const script = document.createElement("script");
       script.src = "https://app.visitortracking.com/assets/js/tracer.js";
       script.async = true;
       script.defer = true;
@@ -174,9 +197,11 @@ function RootComponent() {
         <PlayerProvider>
           <CartProvider>
             <AllAccessDemoProvider>
-              <Outlet />
-              <CartSheet />
-              <Toaster theme="dark" />
+              <AllAccessOfferProvider>
+                <Outlet />
+                <CartSheet />
+                <Toaster theme="dark" />
+              </AllAccessOfferProvider>
             </AllAccessDemoProvider>
           </CartProvider>
         </PlayerProvider>

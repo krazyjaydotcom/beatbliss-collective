@@ -17,8 +17,7 @@ export function SiteNav({ onApplyForAccess: _onApplyForAccess }: SiteNavProps = 
   const loggedInLinks = [
     ...(isAdmin ? [{ to: "/admin", label: "Admin" }] : []),
     { to: "/beats", label: "Beat Catalog" },
-    { to: "/members", label: "All Access Members" },
-    { to: "/library", label: "All Access Library" },
+    { to: "/members", label: "My Access" },
     { to: "/account", label: "My Account" },
     { to: "/classroom", label: "Classroom" },
     { to: "/downloads", label: "Downloads" },

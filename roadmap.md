@@ -1,5 +1,10 @@
 # Roadmap
 
+- [x] Simplify All Access catalog banner and shared accessible offer sheet
+- [x] Replace member hub with four focused My Access tasks and streamlined navigation
+- [x] Add protected Memberships admin views while retaining the separate isolated demo admin
+- [x] Verify mobile/desktop offers, member/admin navigation, playback and regression tests without publishing
+
 - [x] Build isolated KRAZYJAY ALL ACCESS demo checkout, member hub, library, voting and admin preview
 - [x] Add secure undeployed schema, server functions and Stripe sandbox integration without real entitlements
 - [x] Add catalog navigation, compact banner and license-drawer member upsell while preserving existing sales

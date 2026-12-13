@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Crown, FlaskConical, LibraryBig, MessagesSquare } from "lucide-react";
+import { Crown, FlaskConical, Heart, Sparkles, Waves } from "lucide-react";
 import type { ReactNode } from "react";
 import { KrazyLogo } from "@/components/krazy-logo";
 import { PlayerBar } from "@/components/store/player-bar";
@@ -18,70 +18,78 @@ export function DemoBadge({ className }: { className?: string }) {
   );
 }
 
+const catalogLinks = [
+  { to: "/", view: "browse", label: "Browse", icon: Waves },
+  { to: "/", view: "new", label: "New Releases", icon: Sparkles },
+  { to: "/", view: "saved", label: "Saved", icon: Heart },
+] as const;
+
 export function AllAccessShell({
   children,
   current,
-  admin = false,
 }: {
   children: ReactNode;
   current: "access" | "members" | "library" | "admin";
-  admin?: boolean;
 }) {
-  const links = [
-    { to: "/access", id: "access", label: "All Access", icon: Crown },
-    { to: "/members", id: "members", label: "Members", icon: MessagesSquare },
-    { to: "/library", id: "library", label: "Library", icon: LibraryBig },
-  ] as const;
-
   return (
     <div className="flex h-[100dvh] min-h-0 flex-col bg-background text-foreground">
       <header className="shrink-0 border-b border-border/70 bg-background/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:px-6">
           <Link to="/" aria-label="MYBEATCATALOG home" className="mr-auto shrink-0">
             <KrazyLogo className="text-base sm:text-lg" />
           </Link>
           <DemoBadge />
-          <nav
-            aria-label="All Access"
-            className="order-last flex w-full items-center gap-1 overflow-x-auto sm:order-none sm:w-auto"
-          >
-            {links.map((item) => (
-              <Link
-                key={item.id}
-                to={item.to}
-                aria-current={current === item.id ? "page" : undefined}
-                className={cn(
-                  "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors",
-                  current === item.id
-                    ? "bg-gold text-gold-foreground"
-                    : "text-muted-foreground hover:bg-secondary hover:text-foreground",
-                )}
-              >
-                <item.icon className="h-3.5 w-3.5" /> {item.label}
-              </Link>
-            ))}
-          </nav>
           <Link
-            to="/access/admin"
-            aria-current={current === "admin" ? "page" : undefined}
-            className={cn(
-              "hidden h-9 items-center rounded-full border px-3 text-[11px] font-semibold md:inline-flex",
-              current === "admin"
-                ? "border-gold/50 text-gold"
-                : "border-border text-muted-foreground hover:text-foreground",
-            )}
+            to="/"
+            className="hidden min-h-10 items-center rounded-full border border-border px-4 text-xs font-semibold text-muted-foreground hover:text-foreground sm:inline-flex"
           >
-            Demo admin
+            Browse catalog
           </Link>
+          {current !== "members" && current !== "library" ? (
+            <Link
+              to="/members"
+              className="hidden min-h-10 items-center gap-2 rounded-full bg-gold px-4 text-xs font-bold text-gold-foreground sm:inline-flex"
+            >
+              <Crown className="h-4 w-4" /> My Access
+            </Link>
+          ) : null}
         </div>
       </header>
-      <div className="shrink-0 border-b border-gold/15 bg-gold/[0.045] px-4 py-2 text-center text-[11px] leading-relaxed text-muted-foreground sm:px-6">
-        Preview data stays in this browser. No charge, real membership, file, license, or email is
-        created.
-        {admin ? " Admin controls below affect only the shared demo member." : ""}
-      </div>
       <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain">{children}</main>
       <PlayerBar />
+      <nav
+        aria-label="Catalog and membership"
+        className="shrink-0 border-t border-border/70 bg-card/95 pb-[env(safe-area-inset-bottom)] sm:hidden"
+      >
+        <ul className="grid grid-cols-4">
+          {catalogLinks.map((item) => (
+            <li key={item.view}>
+              <Link
+                to={item.to}
+                search={{ view: item.view }}
+                className="flex h-14 w-full flex-col items-center justify-center gap-1 text-[10px] font-medium text-muted-foreground"
+              >
+                <item.icon className="h-[18px] w-[18px]" />
+                {item.label}
+              </Link>
+            </li>
+          ))}
+          <li>
+            <Link
+              to="/members"
+              aria-current={current === "members" || current === "library" ? "page" : undefined}
+              className={cn(
+                "flex h-14 w-full flex-col items-center justify-center gap-1 text-[10px] font-medium",
+                current === "members" || current === "library"
+                  ? "text-gold"
+                  : "text-muted-foreground",
+              )}
+            >
+              <Crown className="h-[18px] w-[18px]" /> My Access
+            </Link>
+          </li>
+        </ul>
+      </nav>
     </div>
   );
 }
