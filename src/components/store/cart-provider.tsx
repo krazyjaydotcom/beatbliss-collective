@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -50,6 +51,8 @@ function read(): CartItem[] {
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [isOpen, setIsOpen] = useState(false);
+  const returnFocus = useRef<HTMLElement | null>(null);
+  const fallbackFocus = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     setItems(read());
@@ -65,6 +68,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<CartValue>(() => {
+    const open = () => {
+      if (!isOpen) {
+        returnFocus.current =
+          document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        fallbackFocus.current =
+          returnFocus.current
+            ?.closest('[role="dialog"], aside')
+            ?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]') ??
+          document.querySelector<HTMLElement>('[aria-label^="Cart,"]');
+      }
+      setIsOpen(true);
+    };
     const has = (beatId: string, tier: LicenseTier) =>
       items.some((i) => i.beatId === beatId && i.tier === tier);
     return {
@@ -72,13 +87,24 @@ export function CartProvider({ children }: { children: ReactNode }) {
       count: items.length,
       totalCents: items.reduce((sum, i) => sum + i.priceCents, 0),
       isOpen,
-      open: () => setIsOpen(true),
-      close: () => setIsOpen(false),
+      open,
+      close: () => {
+        setIsOpen(false);
+        const target = returnFocus.current;
+        const fallback = fallbackFocus.current;
+        requestAnimationFrame(() => {
+          if (target?.isConnected && !target.matches(":disabled")) {
+            target.focus({ preventScroll: true });
+          } else if (fallback?.isConnected) {
+            fallback.focus({ preventScroll: true });
+          }
+        });
+      },
       has,
       add: (item) => {
         // One license per beat: adding a different tier replaces the old one.
         persist([...items.filter((i) => i.beatId !== item.beatId), item]);
-        setIsOpen(true);
+        open();
       },
       remove: (beatId, tier) =>
         persist(items.filter((i) => !(i.beatId === beatId && i.tier === tier))),

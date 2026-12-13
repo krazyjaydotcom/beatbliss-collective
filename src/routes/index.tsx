@@ -225,7 +225,7 @@ function StorePage() {
         ? { title: "Saved", sub: "Saved in this browser only — these do not sync between devices." }
         : {
             title: "Find your next sound",
-            sub: `${beats.length} beats to preview and license.`,
+            sub: "",
           };
 
   return (
@@ -253,11 +253,11 @@ function StorePage() {
         <div className="sticky top-0 z-10 border-b border-white/[0.08] bg-background/95 px-4 pb-3 pt-4 backdrop-blur sm:px-6">
           <div className="flex items-baseline justify-between gap-3">
             <h1 className="text-lg font-semibold tracking-tight sm:text-xl">{heading.title}</h1>
-            <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-              {results.length} {results.length === 1 ? "beat" : "beats"}
-            </span>
           </div>
-          <p className="mt-0.5 text-[13px] text-muted-foreground">{heading.sub}</p>
+          <p role="status" className="mt-0.5 text-[13px] text-muted-foreground">
+            {results.length} {results.length === 1 ? "beat" : "beats"} to preview and license.
+            {heading.sub ? ` ${heading.sub}` : ""}
+          </p>
 
           <div className="mt-3 hidden lg:block">
             <FilterBar

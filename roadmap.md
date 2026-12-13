@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Verify mobile cart topmost Escape, focus restoration, empty browsing action and accurate filtered count without orders or publishing
+
 - [x] Unify artist-facing palette and polish member login, offers, and empty states in preview only
 - [x] Verify desktop/mobile and isolated active-member fixture UI without payments, emails or activation
 
