@@ -6,6 +6,7 @@ const sql = [
   "../db/all-access-production.sql",
   "../db/all-access-pending-claims.sql",
   "../db/all-access-renewal-recovery.sql",
+  "../db/all-access-preserve-eligibility.sql",
 ]
   .map((path) => readFileSync(new URL(path, import.meta.url), "utf8"))
   .join("\n");
@@ -46,6 +47,10 @@ test("locked billing validates $97 and removes merchant installments", () => {
 test("early manual renewal extends the existing paid term by a year", () => {
   assert.match(sql, /v_existing\.current_period_end\+interval '1 year'/);
   assert.match(sql, /ELSE p_period_end END/);
+});
+
+test("renewals preserve an admin benefit suspension", () => {
+  assert.match(sql, /benefits_eligible=public\.all_access_memberships\.benefits_eligible/);
 });
 
 test("member claims, questions, ballots, payments and account links have durable uniqueness", () => {

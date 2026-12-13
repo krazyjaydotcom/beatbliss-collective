@@ -120,7 +120,7 @@ async function resolveBuyer(
   const { data: profile } = await admin
     .from("profiles")
     .select("id")
-    .ilike("email", email)
+    .eq("email", email)
     .limit(1)
     .maybeSingle();
   if (profile?.id && id) {

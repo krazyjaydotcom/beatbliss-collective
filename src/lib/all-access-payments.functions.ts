@@ -14,7 +14,7 @@ const checkoutInput = z.object({
 type CheckoutInput = z.infer<typeof checkoutInput> & { email?: string };
 type CheckoutResult = { clientSecret: string } | { error: string };
 
-function safeReturnUrl(value: string): string {
+function safeAppUrl(value: string, path: "/access" | "/members"): URL {
   const url = new URL(value);
   const local = ["localhost", "127.0.0.1"].includes(url.hostname) && url.protocol === "http:";
   const allowedHost = [
@@ -23,11 +23,16 @@ function safeReturnUrl(value: string): string {
     "beatbliss-collective.lovable.app",
     "id-preview--0c1691a5-0133-4f76-a3c7-35775a2a1a9d.lovable.app",
   ].includes(url.hostname);
-  if ((!local && (!allowedHost || url.protocol !== "https:")) || url.pathname !== "/access") {
+  if ((!local && (!allowedHost || url.protocol !== "https:")) || url.pathname !== path) {
     throw new Error("Invalid All Access return URL");
   }
   url.search = "";
   url.hash = "";
+  return url;
+}
+
+function safeReturnUrl(value: string): string {
+  const url = safeAppUrl(value, "/access");
   url.searchParams.set("checkout", "complete");
   url.searchParams.set("session_id", "{CHECKOUT_SESSION_ID}");
   return url.toString();
@@ -120,7 +125,7 @@ async function createCheckout(
       const { data: profile } = await supabaseAdmin
         .from("profiles")
         .select("id")
-        .ilike("email", input.email)
+        .eq("email", input.email)
         .limit(1)
         .maybeSingle();
       if (profile?.id) {
@@ -362,8 +367,7 @@ export const createAllAccessPortalSession = createServerFn({ method: "POST" })
         return { error: "No All Access billing account was found for this environment." };
       }
       const stripe = createStripeClient(data.environment);
-      const url = new URL(data.returnUrl);
-      if (url.pathname !== "/members") throw new Error("Invalid billing return URL");
+      const url = safeAppUrl(data.returnUrl, "/members");
       const portal = await stripe.billingPortal.sessions.create({
         customer: membership.stripe_customer_id,
         return_url: url.toString(),
@@ -466,9 +470,7 @@ export const createAllAccessStemCheckout = createServerFn({ method: "POST" })
       const stripe = createStripeClient(data.environment);
       const email = typeof context.claims.email === "string" ? context.claims.email : undefined;
       const customer = await resolveOrCreateCustomer(stripe, { email, userId: context.userId });
-      const returnUrl = new URL(data.returnUrl);
-      if (returnUrl.pathname !== "/members") throw new Error("Invalid member return URL");
-      returnUrl.search = "";
+      const returnUrl = safeAppUrl(data.returnUrl, "/members");
       returnUrl.searchParams.set("upgrade", "complete");
       const session = await stripe.checkout.sessions.create({
         mode: "payment",

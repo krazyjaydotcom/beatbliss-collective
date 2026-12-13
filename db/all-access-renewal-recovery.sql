@@ -16,7 +16,7 @@ BEGIN
     THEN v_existing.current_period_end+interval '1 year' ELSE p_period_end END;
   INSERT INTO public.all_access_memberships(user_id,plan_id,payment_kind,status,benefits_eligible,stripe_customer_id,payment_environment,current_period_start,current_period_end,renewal_amount_cents,cancel_at_period_end,last_payment_at,updated_at)
     VALUES(p_user_id,'locked','one_time','active',true,p_customer_id,p_environment,p_paid_at,v_end,9700,true,p_paid_at,now())
-    ON CONFLICT(user_id) DO UPDATE SET plan_id='locked',payment_kind='one_time',status='active',benefits_eligible=true,
+    ON CONFLICT(user_id) DO UPDATE SET plan_id='locked',payment_kind='one_time',status='active',benefits_eligible=public.all_access_memberships.benefits_eligible,
       stripe_customer_id=p_customer_id,stripe_subscription_id=NULL,payment_environment=p_environment,current_period_start=p_paid_at,
       current_period_end=v_end,renewal_amount_cents=9700,cancel_at_period_end=true,last_payment_at=p_paid_at,updated_at=now()
     WHERE public.all_access_memberships.last_payment_at IS NULL OR public.all_access_memberships.last_payment_at<=p_paid_at;
