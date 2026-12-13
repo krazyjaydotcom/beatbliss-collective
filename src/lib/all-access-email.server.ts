@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- the existing email log is an audited server-side DTO. */
 import { EmailAPIError, sendLovableEmail } from "@lovable.dev/email-js";
 
 /** Transactional, one-person account delivery for a paid All Access purchase. */

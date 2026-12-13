@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- existing beat fulfillment and membership DTOs cross dynamic server boundaries. */
 import { createFileRoute } from "@tanstack/react-router";
 import type Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";

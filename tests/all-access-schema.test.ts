@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-const sql = ["../db/all-access-production.sql", "../db/all-access-pending-claims.sql"]
+const sql = [
+  "../db/all-access-production.sql",
+  "../db/all-access-pending-claims.sql",
+  "../db/all-access-renewal-recovery.sql",
+]
   .map((path) => readFileSync(new URL(path, import.meta.url), "utf8"))
   .join("\n");
 
@@ -37,6 +41,11 @@ test("locked billing validates $97 and removes merchant installments", () => {
   assert.match(sql, /renewal_amount_cents integer NOT NULL DEFAULT 9700/);
   assert.match(sql, /p_amount_cents<>9700/);
   assert.doesNotMatch(sql, /installments_3|installments_6|installments_paid|subscriptionSchedules/);
+});
+
+test("early manual renewal extends the existing paid term by a year", () => {
+  assert.match(sql, /v_existing\.current_period_end\+interval '1 year'/);
+  assert.match(sql, /ELSE p_period_end END/);
 });
 
 test("member claims, questions, ballots, payments and account links have durable uniqueness", () => {

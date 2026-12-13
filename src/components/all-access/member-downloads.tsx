@@ -60,7 +60,7 @@ export function MemberDownloads({ beats }: { beats: StoreBeat[] }) {
   const [claiming, setClaiming] = useState<string | null>(null);
   const [upgrade, setUpgrade] = useState<{ beat: StoreBeat; amount: number } | null>(null);
   const byId = useMemo(() => new Map(beats.map((beat) => [beat.id, beat])), [beats]);
-  const excluded = new Set(state.excludedBeatIds ?? []);
+  const excluded = useMemo(() => new Set(state.excludedBeatIds), [state.excludedBeatIds]);
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
     return beats.filter(
@@ -68,7 +68,7 @@ export function MemberDownloads({ beats }: { beats: StoreBeat[] }) {
         !excluded.has(beat.id) &&
         (!query || `${beat.title} ${beat.genre ?? ""}`.toLowerCase().includes(query)),
     );
-  }, [beats, search, state.excludedBeatIds]);
+  }, [beats, search, excluded]);
 
   const claim = async (beat: StoreBeat) => {
     setClaiming(beat.id);

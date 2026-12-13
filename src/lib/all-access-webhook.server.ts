@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- the privileged webhook client uses generated dynamic DTOs at its boundary. */
 import type Stripe from "stripe";
 import { randomBytes } from "crypto";
 import { ALL_ACCESS_LOCKED_CENTS, anniversaryIso } from "@/lib/all-access";

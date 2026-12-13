@@ -64,7 +64,7 @@ export function AllAccessOfferProvider({ children }: { children: ReactNode }) {
       : await createGuest({ data: { ...input, email: guestEmail.trim().toLowerCase() } });
     if ("error" in result) throw new Error(result.error);
     return result.clientSecret;
-  }, [billingKind, environment, user, createGuest, createMember]);
+  }, [billingKind, environment, user, guestEmail, createGuest, createMember]);
 
   return (
     <AllAccessOfferContext.Provider value={{ openOffer }}>
