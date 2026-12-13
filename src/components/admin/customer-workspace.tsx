@@ -35,94 +35,11 @@ import {
   STAGE_LABELS,
 } from "@/components/admin/ui";
 import { cn } from "@/lib/utils";
-
-type Contact = {
-  key: string;
-  email: string | null;
-  name: string | null;
-  phone: string | null;
-  stage: ProspectStage;
-  source: string;
-  notes: string;
-  nextFollowUp: string | null;
-  prospectId: string | null;
-  purchases: number;
-  downloads: number;
-  spendCents: number;
-  lastActivity: string | null;
-  activity: ActivityRow[];
-};
+import { buildContacts, type Contact } from "@/lib/admin-customer-contacts";
+import { adminListAllAccessCustomers } from "@/lib/crm.functions";
 
 const money = (c: number) => `$${(c / 100).toFixed(2)}`;
-const norm = (e?: string | null) => (e ? e.trim().toLowerCase() : "");
-
-function buildContacts(rows: ActivityRow[], prospects: Prospect[]): Contact[] {
-  const map = new Map<string, Contact>();
-
-  const ensure = (key: string, seed: Partial<Contact>): Contact => {
-    let c = map.get(key);
-    if (!c) {
-      c = {
-        key,
-        email: null,
-        name: null,
-        phone: null,
-        stage: "new_lead",
-        source: "activity",
-        notes: "",
-        nextFollowUp: null,
-        prospectId: null,
-        purchases: 0,
-        downloads: 0,
-        spendCents: 0,
-        lastActivity: null,
-        activity: [],
-      };
-      map.set(key, c);
-    }
-    Object.assign(c, { ...seed, ...{} });
-    return c;
-  };
-
-  for (const r of rows) {
-    const key = norm(r.email) || `row:${r.id}`;
-    const c = ensure(key, {});
-    if (!c.email && r.email) c.email = r.email;
-    if (!c.name && r.name) c.name = r.name;
-    c.activity.push(r);
-    if (r.kind === "purchase") {
-      if (r.paid) {
-        c.purchases += 1;
-        c.spendCents += r.amount_cents ?? 0;
-      }
-    } else {
-      c.downloads += 1;
-    }
-    if (!c.lastActivity || r.created_at > c.lastActivity) c.lastActivity = r.created_at;
-  }
-
-  for (const p of prospects) {
-    const key = norm(p.email) || `prospect:${p.id}`;
-    const c = ensure(key, {});
-    c.prospectId = p.id;
-    c.email = c.email ?? p.email;
-    c.name = p.name ?? c.name;
-    c.phone = p.phone;
-    c.stage = p.stage;
-    c.source = p.source;
-    c.notes = p.notes;
-    c.nextFollowUp = p.next_follow_up_at;
-  }
-
-  // Contacts with confirmed purchases and no manual stage are clients.
-  for (const c of map.values()) {
-    if (!c.prospectId && c.purchases > 0) c.stage = "client";
-  }
-
-  return [...map.values()].sort((a, b) =>
-    (a.lastActivity ?? "") < (b.lastActivity ?? "") ? 1 : -1,
-  );
-}
+const norm = (e?: string | null) => e ? e.trim().toLowerCase() : "";
 
 export function AdminCustomersPage({
   initialEmail,
@@ -132,6 +49,7 @@ export function AdminCustomersPage({
   const qc = useQueryClient();
   const fetchActivity = useServerFn(adminListCustomerActivity);
   const fetchCrm = useServerFn(adminListCrm);
+  const fetchAllAccess = useServerFn(adminListAllAccessCustomers);
   const saveProspect = useServerFn(adminSaveProspect);
   const saveTask = useServerFn(adminSaveTask);
   const [layout, setLayout] = useState("list");
@@ -169,9 +87,11 @@ export function AdminCustomersPage({
   });
   const crmQ = useQuery({ queryKey: ["admin-crm"], queryFn: () => fetchCrm() });
 
+  const allAccessQ = useQuery({ queryKey: ["admin-all-access-customers"], queryFn: () => fetchAllAccess() });
+
   const contacts = useMemo(
-    () => buildContacts(activityQ.data?.rows ?? [], crmQ.data?.prospects ?? []),
-    [activityQ.data, crmQ.data],
+    () => buildContacts(activityQ.data?.rows ?? [], crmQ.data?.prospects ?? [], allAccessQ.data ?? []),
+    [activityQ.data, crmQ.data, allAccessQ.data],
   );
 
   const filtered = useMemo(() => {
@@ -179,7 +99,7 @@ export function AdminCustomersPage({
     return contacts.filter((c) => {
       if (stage !== "all" && c.stage !== stage) return false;
       if (!s) return true;
-      return (c.name ?? "").toLowerCase().includes(s) || (c.email ?? "").toLowerCase().includes(s);
+      return (c.name ?? "").toLowerCase().includes(s) || (c.email ?? "").toLowerCase().includes(s) || (c.phone ?? "").includes(s);
     });
   }, [contacts, q, stage]);
 
@@ -204,13 +124,13 @@ export function AdminCustomersPage({
       !initialEmail ||
       openedEmail.current === initialEmail ||
       activityQ.isLoading ||
-      crmQ.isLoading
+      crmQ.isLoading || allAccessQ.isLoading
     )
       return;
     openedEmail.current = initialEmail;
     const contact = contacts.find((c) => norm(c.email) === norm(initialEmail));
     if (contact) openDetail(contact);
-  }, [initialEmail, contacts, activityQ.isLoading, crmQ.isLoading]);
+  }, [initialEmail, contacts, activityQ.isLoading, crmQ.isLoading, allAccessQ.isLoading]);
   const followUp = useMutation({
     mutationFn: () =>
       saveTask({
@@ -231,7 +151,7 @@ export function AdminCustomersPage({
     },
     onError: (error: Error) => toast.error(error.message),
   });
-  const loading = activityQ.isLoading || crmQ.isLoading;
+  const loading = activityQ.isLoading || crmQ.isLoading || allAccessQ.isLoading;
   const clients = contacts.filter((c) => c.stage === "client").length;
 
   return (
@@ -241,7 +161,7 @@ export function AdminCustomersPage({
           <PageHeader
             breadcrumb="Workspace"
             title="Customers & leads"
-            description="Everyone who bought or downloaded, plus prospects you add yourself."
+            description="Beat buyers, downloaders, private All Access contacts and your manual prospects."
             actions={
               <Button size="sm" onClick={() => setNewOpen(true)}>
                 <Plus className="mr-1.5 h-4 w-4" /> Add prospect
@@ -282,7 +202,7 @@ export function AdminCustomersPage({
               <Input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Search name or email…"
+                placeholder="Search name, email or phone…"
                 className="h-11 pl-9 text-base"
               />
             </div>
@@ -301,6 +221,7 @@ export function AdminCustomersPage({
             </Select>
           </div>
 
+          {allAccessQ.error && <p role="alert" className="mb-3 text-sm text-destructive">All Access records could not be loaded. <button type="button" className="underline" onClick={() => void allAccessQ.refetch()}>Try again</button></p>}
           {loading ? (
             <div className="flex justify-center py-16">
               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -373,16 +294,18 @@ export function AdminCustomersPage({
                       <div className="mt-1.5 flex flex-wrap items-center gap-2">
                         <StageChip stage={c.stage} />
                         <span className="text-[11px] text-muted-foreground">
-                          {c.purchases} purchase{c.purchases === 1 ? "" : "s"} · {c.downloads}{" "}
+                          {c.purchases} beat purchase{c.purchases === 1 ? "" : "s"} · {c.downloads}{" "}
                           download
                           {c.downloads === 1 ? "" : "s"}
                         </span>
                       </div>
+                      {c.allAccess && <div className="mt-1 text-xs text-muted-foreground">All Access: {c.allAccess.status}</div>}
                     </div>
                     <div className="shrink-0 text-right">
                       <div className="text-sm font-semibold tabular-nums">
                         {money(c.spendCents)}
                       </div>
+                      {c.allAccess && <div className="text-[11px] text-muted-foreground">Beat spend</div>}
                       <div className="text-[11px] text-muted-foreground">
                         {c.lastActivity ? new Date(c.lastActivity).toLocaleDateString() : "—"}
                       </div>
@@ -449,10 +372,27 @@ export function AdminCustomersPage({
                   </div>
                   {selected.phone && <div className="text-muted-foreground">{selected.phone}</div>}
                   <div className="text-muted-foreground">
-                    {selected.purchases} paid purchase{selected.purchases === 1 ? "" : "s"} ·{" "}
-                    {money(selected.spendCents)} total
+                    {selected.purchases} paid beat purchase{selected.purchases === 1 ? "" : "s"} ·{" "}
+                    {money(selected.spendCents)} beat total
                   </div>
                 </div>
+
+                {selected.allAccess && (
+                  <section aria-label="All Access membership" className="space-y-2 rounded-xl border border-border p-3 text-sm">
+                    <h3 className="font-semibold">All Access</h3>
+                    <p>Membership: {selected.allAccess.status}</p>
+                    {selected.allAccess.membershipEnvironment && <p>Membership environment: {selected.allAccess.membershipEnvironment === "sandbox" ? "Test" : "Live"}</p>}
+                    <p>Benefits: {selected.allAccess.benefitsEligible ? "Eligible" : "Not eligible"}</p>
+                    <p>Paid through: {selected.allAccess.periodEnd ? new Date(selected.allAccess.periodEnd).toLocaleDateString() : "Not yet linked"}</p>
+                    {selected.allAccess.payments.map((payment) => (
+                      <p key={`${payment.environment}:${payment.id}`}>
+                        {payment.environment === "sandbox" ? "Test" : "Live"} payment: {money(payment.amountCents)} · {payment.kind === "card_subscription" ? "Annual card" : "One annual payment"}
+                      </p>
+                    ))}
+                    {!selected.allAccess.payments.length && <p>No verified payment recorded.</p>}
+                    <p className="text-xs text-muted-foreground">Private checkout contact. No marketing enrollment.</p>
+                  </section>
+                )}
 
                 <div className="space-y-1.5">
                   <Label>Stage</Label>
@@ -501,7 +441,7 @@ export function AdminCustomersPage({
                   </h3>
                   {selected.activity.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
-                      No recorded purchases or downloads.
+                      No recorded beat purchases or downloads.
                     </p>
                   ) : (
                     <ul className="divide-y divide-border/60">

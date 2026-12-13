@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { mapAllAccessCustomers } from "@/lib/all-access-customers";
 
 export type ProspectStage = "new_lead" | "contacted" | "qualified" | "client" | "archived";
 
@@ -48,6 +49,34 @@ export const adminListCrm = createServerFn({ method: "GET" })
     if (p.error) throw new Error(p.error.message);
     if (t.error) throw new Error(t.error.message);
     return { prospects: (p.data ?? []) as Prospect[], tasks: (t.data ?? []) as Task[] };
+  });
+
+export const adminListAllAccessCustomers = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
+    const { setResponseHeader } = await import("@tanstack/react-start/server");
+    setResponseHeader("Cache-Control", "private, no-store");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const [contacts, memberships, payments, pending] = await Promise.all([
+      supabaseAdmin.from("access_applications").select("email,name,phone,created_at")
+        .eq("source", "secret-all-access-checkout").order("created_at", { ascending: false }).limit(2000),
+      supabaseAdmin.from("all_access_memberships").select("user_id,status,payment_environment,benefits_eligible,current_period_end,updated_at")
+        .order("updated_at", { ascending: false }).limit(2000),
+      supabaseAdmin.from("all_access_payments").select("user_id,stripe_payment_id,stripe_subscription_id,payment_environment,amount_paid_cents,payment_kind")
+        .order("paid_at", { ascending: false }).limit(2000),
+      supabaseAdmin.from("all_access_pending_claims").select("email,stripe_session_id,stripe_subscription_id,payment_environment,amount_paid_cents,payment_kind,current_period_end,created_at,claimed_at")
+        .order("created_at", { ascending: false }).limit(2000),
+    ]);
+    for (const result of [contacts, memberships, payments, pending]) {
+      if (result.error) throw new Error("All Access customer records could not be loaded.");
+    }
+    const ids = [...new Set([...(memberships.data ?? []), ...(payments.data ?? [])].map((r) => r.user_id))];
+    const profiles = ids.length
+      ? await supabaseAdmin.from("profiles").select("id,email,full_name,display_name").in("id", ids)
+      : { data: [], error: null };
+    if (profiles.error) throw new Error("All Access buyer profiles could not be loaded.");
+    return mapAllAccessCustomers({ contacts: contacts.data ?? [], memberships: memberships.data ?? [], payments: payments.data ?? [], pending: pending.data ?? [], profiles: profiles.data ?? [] });
   });
 
 export type ProspectInput = {

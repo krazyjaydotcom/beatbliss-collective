@@ -4,6 +4,7 @@ import { randomBytes } from "crypto";
 import { ALL_ACCESS_LOCKED_CENTS, anniversaryIso } from "@/lib/all-access";
 import { isFulfillablePayment } from "@/lib/checkout-pricing";
 import type { StripeEnv } from "@/lib/stripe.server";
+import { allAccessInvoiceSubscription } from "@/lib/all-access-invoice";
 
 function subscriptionPeriod(
   subscription: Stripe.Subscription,
@@ -44,6 +45,7 @@ function validAnnualSubscription(subscription: Stripe.Subscription): boolean {
   const price = subscription.items.data[0]?.price;
   return (
     price?.unit_amount === ALL_ACCESS_LOCKED_CENTS &&
+    price.currency === "usd" &&
     price.recurring?.interval === "year" &&
     price.recurring.interval_count === 1
   );
@@ -193,7 +195,7 @@ async function fulfillOneTime(
   const paidAt = new Date(session.created * 1000).toISOString();
   const end = anniversaryIso(paidAt);
   if (userId) {
-    const { error } = await admin.rpc("fulfill_all_access_one_time", {
+    const { data: inserted, error } = await admin.rpc("fulfill_all_access_one_time", {
       p_user_id: userId,
       p_session_id: session.id,
       p_customer_id: customer,
@@ -203,7 +205,7 @@ async function fulfillOneTime(
       p_period_end: end,
     });
     if (error) throw error;
-    await notify(
+    if (inserted) await notify(
       admin,
       userId,
       "Your $97 All Access year is active. This one-time membership requires manual renewal.",
@@ -314,11 +316,10 @@ export async function handleAllAccessStripeEvent(
     relevant = (event.data.object as Stripe.Subscription).metadata.source === "krazyjay_all_access";
   } else if (event.type === "invoice.paid" || event.type === "invoice.payment_failed") {
     const invoice = event.data.object as Stripe.Invoice;
-    const reference = (invoice as unknown as { subscription?: string | Stripe.Subscription })
-      .subscription;
+    const reference = allAccessInvoiceSubscription(invoice);
     if (reference) {
       const subscription = await stripe.subscriptions.retrieve(
-        typeof reference === "string" ? reference : reference.id,
+        reference,
       );
       relevant = subscription.metadata.source === "krazyjay_all_access";
     }
@@ -353,10 +354,11 @@ export async function handleAllAccessStripeEvent(
       );
     } else if (event.type === "invoice.paid") {
       const invoice = event.data.object as Stripe.Invoice;
-      const reference = (invoice as unknown as { subscription?: string }).subscription;
+      const reference = allAccessInvoiceSubscription(invoice);
       if (
         !reference ||
         invoice.status !== "paid" ||
+        invoice.currency !== "usd" ||
         invoice.amount_paid !== ALL_ACCESS_LOCKED_CENTS
       )
         return true;
@@ -370,7 +372,7 @@ export async function handleAllAccessStripeEvent(
             ? invoice.status_transitions.paid_at * 1000
             : Date.now(),
         ).toISOString();
-        const { error } = await admin.rpc("record_all_access_invoice", {
+        const { data: inserted, error } = await admin.rpc("record_all_access_invoice", {
           p_user_id: userId,
           p_invoice_id: invoice.id,
           p_subscription_id: subscription.id,
@@ -388,7 +390,7 @@ export async function handleAllAccessStripeEvent(
           })
           .eq("user_id", userId);
         if (paymentError) throw paymentError;
-        await notify(
+        if (inserted) await notify(
           admin,
           userId,
           `All Access payment received: $${(invoice.amount_paid / 100).toFixed(2)}.`,
@@ -396,7 +398,7 @@ export async function handleAllAccessStripeEvent(
       }
     } else if (event.type === "invoice.payment_failed") {
       const invoice = event.data.object as Stripe.Invoice;
-      const reference = (invoice as unknown as { subscription?: string }).subscription;
+      const reference = allAccessInvoiceSubscription(invoice);
       if (reference) {
         const subscription = await stripe.subscriptions.retrieve(reference);
         const userId = await memberIdForSubscription(stripe, subscription);

@@ -1,5 +1,9 @@
 # Roadmap
 
+- [x] Audit All Access isolation; fix private Customers contact/payment mapping and Dahlia invoice references without shared data/settings changes
+- [x] Verify synthetic retry fixtures, desktop/mobile Customers and library, real MP3/WAV bytes, PDF generation and signed-out/signature guards
+- [ ] Complete a real Stripe TEST checkout through account claim and entitlement delivery — blocked: shared enrollment/benefits, shared webhook writes and automatic emails require a genuinely isolated environment first
+
 - [x] Hide public membership promotions; add seven-activation secret offer and private validated contact handoff
 - [x] Verify mobile/desktop reveal, direct links, playback and mocked member/form flows; later checks blocked all writes. Initial playback checks recorded preview-play analytics, which were left untouched.
 
