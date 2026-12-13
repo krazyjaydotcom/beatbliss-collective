@@ -9,7 +9,11 @@
 - [x] Add secure undeployed schema, server functions and Stripe sandbox integration without real entitlements
 - [x] Add catalog navigation, compact banner and license-drawer member upsell while preserving existing sales
 - [x] Test pricing/rules, checkout states, claims, monthly limits, voting, replies, mobile and existing storefront
-- [ ] Apply All Access schema and exercise real Stripe sandbox API/webhooks — intentionally pending: preview brief prohibits production changes and real entitlements
+- [ ] Apply isolated production All Access schema with activation OFF and scoped global-video phone protection
+- [ ] Replace demo customer flows with authenticated $97 annual billing and Stripe-hosted eligible pay-later checkout
+- [ ] Connect server-verified lifecycle, claims/downloads, 50% STEM upgrades, questions, voting, alerts and admin controls
+- [ ] Test build, pricing, authorization and member/admin flows without activation, live payments, emails or publishing
+- [ ] Exercise real Stripe sandbox API/webhooks where available without activating customer access
 
 - [x] Build secure on-site $0 promo claims and celebratory buyer form
 - [x] Reuse personalized license/file delivery, admin alerts and duplicate-safe promo counting

@@ -1,5 +1,7 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js";
+import { useServerFn } from "@tanstack/react-start";
 import { BadgeCheck, Crown, FileMusic, LibraryBig, LockKeyhole, Search } from "lucide-react";
 import { toast } from "sonner";
 import { CoverArt } from "@/components/store/cover-art";
@@ -11,8 +13,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { StoreBeat } from "@/lib/store.functions";
-import { useAllAccessDemo, type DemoClaim } from "@/lib/all-access-demo";
+import { useAllAccess } from "@/lib/all-access-provider";
 import { stemUpgradeCents, tierPriceCents } from "@/lib/all-access-stem";
+import { createAllAccessStemCheckout } from "@/lib/all-access-payments.functions";
+import { getStripe, getStripeEnvironment } from "@/lib/stripe";
 import { cn } from "@/lib/utils";
 
 function isRecentRelease(beat: StoreBeat): boolean {
@@ -24,20 +28,52 @@ function isRecentRelease(beat: StoreBeat): boolean {
   );
 }
 
+function StemCheckout({ beat, amount }: { beat: StoreBeat; amount: number }) {
+  const create = useServerFn(createAllAccessStemCheckout);
+  const fetchClientSecret = useCallback(async () => {
+    const result = await create({
+      data: {
+        beatId: beat.id,
+        returnUrl: `${window.location.origin}/members`,
+        environment: getStripeEnvironment(),
+      },
+    });
+    if ("error" in result) throw new Error(result.error);
+    return result.clientSecret;
+  }, [beat.id, create]);
+  return (
+    <div className="mt-4 min-h-96 overflow-hidden rounded-xl border border-border bg-background">
+      <EmbeddedCheckoutProvider stripe={getStripe()} options={{ fetchClientSecret }}>
+        <EmbeddedCheckout />
+      </EmbeddedCheckoutProvider>
+      <p className="p-3 text-center text-[11px] text-muted-foreground">
+        Verified member price: ${(amount / 100).toFixed(2)}. Files and the Unlimited w/ STEMs
+        agreement use the same secure purchase delivery as individual sales.
+      </p>
+    </div>
+  );
+}
+
 export function MemberDownloads({ beats }: { beats: StoreBeat[] }) {
-  const { state, activeBenefits, claimDemoBeat } = useAllAccessDemo();
+  const { state, activeBenefits, claimBeat } = useAllAccess();
   const [search, setSearch] = useState("");
-  const [agreement, setAgreement] = useState<DemoClaim | null>(null);
+  const [claiming, setClaiming] = useState<string | null>(null);
+  const [upgrade, setUpgrade] = useState<{ beat: StoreBeat; amount: number } | null>(null);
   const byId = useMemo(() => new Map(beats.map((beat) => [beat.id, beat])), [beats]);
+  const excluded = new Set(state.excludedBeatIds ?? []);
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
     return beats.filter(
-      (beat) => !query || `${beat.title} ${beat.genre ?? ""}`.toLowerCase().includes(query),
+      (beat) =>
+        !excluded.has(beat.id) &&
+        (!query || `${beat.title} ${beat.genre ?? ""}`.toLowerCase().includes(query)),
     );
-  }, [beats, search]);
+  }, [beats, search, state.excludedBeatIds]);
 
-  const claim = (beat: StoreBeat) => {
-    const result = claimDemoBeat(beat);
+  const claim = async (beat: StoreBeat) => {
+    setClaiming(beat.id);
+    const result = await claimBeat(beat);
+    setClaiming(null);
     if (result.ok) toast.success(result.message);
     else toast.error(result.message);
   };
@@ -47,11 +83,10 @@ export function MemberDownloads({ beats }: { beats: StoreBeat[] }) {
       <div>
         <h1 className="text-3xl font-black tracking-tight sm:text-4xl">My Downloads</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-          Claim eligible beats once and keep your demo license history after expiry. No real files
-          or agreements are issued.
+          Claim each eligible beat once with its Unlimited WAV+MP3 license. Your claimed files and
+          agreements remain available after membership expiry.
         </p>
       </div>
-
       <section
         aria-labelledby="license-history"
         className="mt-6 rounded-2xl border border-border bg-card p-4 sm:p-5"
@@ -61,20 +96,20 @@ export function MemberDownloads({ beats }: { beats: StoreBeat[] }) {
             <LibraryBig className="h-5 w-5 text-gold" /> License history
           </h2>
           <span className="text-xs tabular-nums text-muted-foreground">
-            {state.claims.length} demo {state.claims.length === 1 ? "claim" : "claims"}
+            {state.claims.length} {state.claims.length === 1 ? "claim" : "claims"}
           </span>
         </div>
         {!activeBenefits && state.claims.length ? (
           <p className="mt-3 rounded-xl border border-gold/20 bg-gold/[0.05] p-3 text-xs leading-5 text-muted-foreground">
             New benefits are currently{" "}
             {state.member.status === "active" ? "ineligible" : state.member.status}. Your existing
-            demo history is retained.
+            files and license history are retained.
           </p>
         ) : null}
         {state.claims.length === 0 ? (
           <div className="mt-4 rounded-xl border border-dashed border-border px-4 py-10 text-center">
             <FileMusic className="mx-auto h-8 w-8 text-gold" />
-            <p className="mt-3 text-sm font-semibold">No demo claims yet</p>
+            <p className="mt-3 text-sm font-semibold">No member claims yet</p>
             <p className="mx-auto mt-1 max-w-md text-xs leading-5 text-muted-foreground">
               Choose an eligible beat below. The same beat cannot be claimed twice.
             </p>
@@ -114,13 +149,14 @@ export function MemberDownloads({ beats }: { beats: StoreBeat[] }) {
                     <span className="text-xs text-muted-foreground">
                       {new Date(item.claimedAt).toLocaleDateString()}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => setAgreement(item)}
-                      className="min-h-9 rounded-lg border border-gold/30 px-3 text-xs font-semibold text-gold"
-                    >
-                      View demo terms
-                    </button>
+                    {item.downloadUrl ? (
+                      <a
+                        href={item.downloadUrl}
+                        className="inline-flex min-h-9 items-center rounded-lg border border-gold/30 px-3 text-xs font-semibold text-gold"
+                      >
+                        Files &amp; agreement
+                      </a>
+                    ) : null}
                   </div>
                 </li>
               );
@@ -128,7 +164,6 @@ export function MemberDownloads({ beats }: { beats: StoreBeat[] }) {
           </ol>
         )}
       </section>
-
       <section aria-labelledby="claim-catalog" className="mt-8">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -136,7 +171,8 @@ export function MemberDownloads({ beats }: { beats: StoreBeat[] }) {
               Claim from the catalog
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
-              Eligible public beats and new releases. Exclusive Rights are excluded.
+              Eligible public beats and new releases. Admin exclusions stay outside the member
+              library.
             </p>
           </div>
           <label className="relative block sm:w-64">
@@ -152,8 +188,8 @@ export function MemberDownloads({ beats }: { beats: StoreBeat[] }) {
         </div>
         {!activeBenefits ? (
           <div className="mt-4 flex items-center gap-2 rounded-xl border border-border bg-card p-3 text-xs text-muted-foreground">
-            <LockKeyhole className="h-4 w-4 shrink-0 text-gold" /> Activate an eligible demo
-            membership to make a new claim.
+            <LockKeyhole className="h-4 w-4 shrink-0 text-gold" /> An active eligible membership is
+            required for new claims and STEM upgrades.
           </div>
         ) : null}
         <ul className="mt-4 grid gap-3 md:grid-cols-2">
@@ -161,6 +197,7 @@ export function MemberDownloads({ beats }: { beats: StoreBeat[] }) {
             const existing = state.claims.find((item) => item.beatId === beat.id);
             const requested = state.requestedBeatIds.includes(beat.id);
             const stemPrice = tierPriceCents(beat, "trackout");
+            const upgradePrice = stemPrice ? stemUpgradeCents(stemPrice) : null;
             return (
               <li key={beat.id} className="flex gap-3 rounded-2xl border border-border bg-card p-3">
                 <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-secondary sm:h-24 sm:w-24">
@@ -185,32 +222,45 @@ export function MemberDownloads({ beats }: { beats: StoreBeat[] }) {
                     {beat.bpm ? ` · ${beat.bpm} BPM` : ""}
                   </p>
                   <p className="mt-1 text-[10px] text-muted-foreground">
-                    Unlimited WAV+MP3 · one demo claim
-                    {stemPrice
-                      ? ` · STEM upgrade demo ${(stemUpgradeCents(stemPrice) / 100).toFixed(2)} USD (50% off)`
-                      : ""}
+                    Unlimited WAV+MP3 · one member claim
                   </p>
-                  <button
-                    type="button"
-                    disabled={Boolean(existing) || !activeBenefits}
-                    onClick={() => claim(beat)}
-                    className={cn(
-                      "mt-auto inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg pt-1 text-xs font-bold disabled:cursor-not-allowed",
-                      existing
-                        ? "bg-secondary text-muted-foreground"
-                        : "bg-gold text-gold-foreground disabled:opacity-45",
-                    )}
-                  >
-                    {existing ? (
-                      <>
-                        <BadgeCheck className="h-3.5 w-3.5" /> Claimed in demo
-                      </>
-                    ) : (
-                      <>
-                        <Crown className="h-3.5 w-3.5" /> Claim demo Unlimited license
-                      </>
-                    )}
-                  </button>
+                  <div className="mt-auto space-y-2 pt-2">
+                    <button
+                      type="button"
+                      disabled={Boolean(existing) || !activeBenefits || claiming === beat.id}
+                      onClick={() => void claim(beat)}
+                      className={cn(
+                        "inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg text-xs font-bold disabled:cursor-not-allowed",
+                        existing
+                          ? "bg-secondary text-muted-foreground"
+                          : "bg-gold text-gold-foreground disabled:opacity-45",
+                      )}
+                    >
+                      {existing ? (
+                        <>
+                          <BadgeCheck className="h-3.5 w-3.5" /> Claimed
+                        </>
+                      ) : (
+                        <>
+                          <Crown className="h-3.5 w-3.5" />{" "}
+                          {claiming === beat.id ? "Claiming securely…" : "Claim Unlimited license"}
+                        </>
+                      )}
+                    </button>
+                    {upgradePrice && !existing ? (
+                      <button
+                        type="button"
+                        disabled={!activeBenefits}
+                        onClick={() => setUpgrade({ beat, amount: upgradePrice })}
+                        className="min-h-8 w-full rounded-lg border border-gold/30 text-[11px] font-semibold text-gold disabled:opacity-45"
+                      >
+                        50% STEM upgrade · ${(upgradePrice / 100).toFixed(2)}{" "}
+                        <span className="text-muted-foreground line-through">
+                          ${((stemPrice ?? 0) / 100).toFixed(2)}
+                        </span>
+                      </button>
+                    ) : null}
+                  </div>
                 </div>
               </li>
             );
@@ -218,59 +268,25 @@ export function MemberDownloads({ beats }: { beats: StoreBeat[] }) {
         </ul>
         {filtered.length === 0 ? (
           <p className="py-12 text-center text-sm text-muted-foreground">
-            No public beats match “{search}”.
+            No eligible public beats match “{search}”.
           </p>
         ) : null}
       </section>
-
       <Dialog
-        open={Boolean(agreement)}
+        open={Boolean(upgrade)}
         onOpenChange={(open) => {
-          if (!open) setAgreement(null);
+          if (!open) setUpgrade(null);
         }}
       >
-        <DialogContent className="mobile-keyboard-safe max-h-[90dvh] overflow-y-auto border-gold/25 bg-card">
+        <DialogContent className="mobile-keyboard-safe max-h-[92dvh] overflow-y-auto border-gold/25 bg-card sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Demo license history record</DialogTitle>
+            <DialogTitle>All Access STEM upgrade</DialogTitle>
             <DialogDescription>
-              Preview text only. This is not a signed agreement, proof of purchase, or file
-              entitlement.
+              {upgrade?.beat.title} · 50% member upgrade. Your individual beat prices and existing
+              sales remain unchanged.
             </DialogDescription>
           </DialogHeader>
-          {agreement ? (
-            <div className="space-y-4 text-sm leading-6">
-              <div className="rounded-xl border border-gold/25 bg-gold/[0.06] p-4">
-                <p className="font-mono text-xs text-gold">{agreement.agreementCode}</p>
-                <h3 className="mt-2 text-xl font-bold">{agreement.beatTitle}</h3>
-                <p className="mt-1 text-muted-foreground">{agreement.licenseLabel}</p>
-              </div>
-              <dl className="grid grid-cols-2 gap-3 text-xs">
-                <div>
-                  <dt className="text-muted-foreground">Demo licensee</dt>
-                  <dd className="mt-1 font-semibold">{state.member.name}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">Recorded amount</dt>
-                  <dd className="mt-1 font-semibold">$0.00 · membership demo</dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">Claimed</dt>
-                  <dd className="mt-1 font-semibold">
-                    {new Date(agreement.claimedAt).toLocaleString()}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">Retention</dt>
-                  <dd className="mt-1 font-semibold">History retained after expiry</dd>
-                </div>
-              </dl>
-              <p className="text-muted-foreground">
-                A production Unlimited claim would use the same canonical license terms and
-                personalized agreement delivery as an individual Unlimited purchase. This preview
-                does not generate that legal document or provide MP3/WAV downloads.
-              </p>
-            </div>
-          ) : null}
+          {upgrade ? <StemCheckout beat={upgrade.beat} amount={upgrade.amount} /> : null}
         </DialogContent>
       </Dialog>
     </div>

@@ -332,6 +332,487 @@ export type Database = {
           },
         ]
       }
+      all_access_ballots: {
+        Row: {
+          created_at: string
+          id: string
+          period_key: string
+          styles: string[]
+          suggestion: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          period_key: string
+          styles: string[]
+          suggestion?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          period_key?: string
+          styles?: string[]
+          suggestion?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "all_access_ballots_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      all_access_beat_exclusions: {
+        Row: {
+          beat_id: string
+          created_at: string
+          reason: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          beat_id: string
+          created_at?: string
+          reason?: string | null
+        }
+        Update: {
+          beat_id?: string
+          created_at?: string
+          reason?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "all_access_beat_exclusions_beat_id_fkey"
+            columns: ["beat_id"]
+            isOneToOne: true
+            referencedRelation: "beats"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      all_access_claims: {
+        Row: {
+          beat_id: string
+          claimed_at: string
+          id: string
+          purchase_license_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          beat_id: string
+          claimed_at?: string
+          id?: string
+          purchase_license_id?: string | null
+          user_id: string
+        }
+        Update: {
+          beat_id?: string
+          claimed_at?: string
+          id?: string
+          purchase_license_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "all_access_claims_beat_id_fkey"
+            columns: ["beat_id"]
+            isOneToOne: false
+            referencedRelation: "beats"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "all_access_claims_purchase_license_id_fkey"
+            columns: ["purchase_license_id"]
+            isOneToOne: true
+            referencedRelation: "purchase_licenses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "all_access_claims_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      all_access_memberships: {
+        Row: {
+          benefits_eligible: boolean
+          cancel_at_period_end: boolean
+          created_at: string
+          current_period_end: string | null
+          current_period_start: string | null
+          last_payment_at: string | null
+          payment_environment: string
+          payment_kind: string
+          plan_id: string
+          renewal_amount_cents: number
+          status: string
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          benefits_eligible?: boolean
+          cancel_at_period_end?: boolean
+          created_at?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          last_payment_at?: string | null
+          payment_environment?: string
+          payment_kind?: string
+          plan_id?: string
+          renewal_amount_cents?: number
+          status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          benefits_eligible?: boolean
+          cancel_at_period_end?: boolean
+          created_at?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          last_payment_at?: string | null
+          payment_environment?: string
+          payment_kind?: string
+          plan_id?: string
+          renewal_amount_cents?: number
+          status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "all_access_memberships_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      all_access_notifications: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "all_access_notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      all_access_payments: {
+        Row: {
+          amount_paid_cents: number
+          created_at: string
+          id: string
+          paid_at: string
+          payment_environment: string
+          payment_kind: string
+          stripe_payment_id: string
+          stripe_subscription_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_paid_cents: number
+          created_at?: string
+          id?: string
+          paid_at: string
+          payment_environment: string
+          payment_kind: string
+          stripe_payment_id: string
+          stripe_subscription_id?: string | null
+          user_id: string
+        }
+        Update: {
+          amount_paid_cents?: number
+          created_at?: string
+          id?: string
+          paid_at?: string
+          payment_environment?: string
+          payment_kind?: string
+          stripe_payment_id?: string
+          stripe_subscription_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "all_access_payments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      all_access_pending_claims: {
+        Row: {
+          amount_paid_cents: number
+          claimed_at: string | null
+          claimed_by: string | null
+          created_at: string
+          current_period_end: string | null
+          current_period_start: string | null
+          email: string
+          payment_environment: string
+          payment_kind: string
+          stripe_customer_id: string
+          stripe_session_id: string
+          stripe_subscription_id: string | null
+          token: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_paid_cents: number
+          claimed_at?: string | null
+          claimed_by?: string | null
+          created_at?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          email: string
+          payment_environment: string
+          payment_kind: string
+          stripe_customer_id: string
+          stripe_session_id: string
+          stripe_subscription_id?: string | null
+          token: string
+        }
+        Update: {
+          amount_paid_cents?: number
+          claimed_at?: string | null
+          claimed_by?: string | null
+          created_at?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          email?: string
+          payment_environment?: string
+          payment_kind?: string
+          stripe_customer_id?: string
+          stripe_session_id?: string
+          stripe_subscription_id?: string | null
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "all_access_pending_claims_claimed_by_fkey"
+            columns: ["claimed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      all_access_polls: {
+        Row: {
+          period_key: string
+          phase: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          period_key: string
+          phase?: string
+          updated_at?: string
+        }
+        Update: {
+          period_key?: string
+          phase?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      all_access_questions: {
+        Row: {
+          body: string
+          category: string
+          created_at: string
+          credit_used: boolean
+          id: string
+          music_link: string | null
+          period_key: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          category: string
+          created_at?: string
+          credit_used?: boolean
+          id?: string
+          music_link?: string | null
+          period_key: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          category?: string
+          created_at?: string
+          credit_used?: boolean
+          id?: string
+          music_link?: string | null
+          period_key?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "all_access_questions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      all_access_replies: {
+        Row: {
+          body: string
+          created_at: string
+          duration_seconds: number | null
+          id: string
+          kind: string
+          question_id: string
+          voice_path: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string
+          created_at?: string
+          duration_seconds?: number | null
+          id?: string
+          kind: string
+          question_id: string
+          voice_path?: string | null
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          duration_seconds?: number | null
+          id?: string
+          kind?: string
+          question_id?: string
+          voice_path?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "all_access_replies_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "all_access_questions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      all_access_requested_releases: {
+        Row: {
+          beat_id: string
+          created_at: string
+          period_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          beat_id: string
+          created_at?: string
+          period_key: string
+        }
+        Update: {
+          beat_id?: string
+          created_at?: string
+          period_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "all_access_requested_releases_beat_id_fkey"
+            columns: ["beat_id"]
+            isOneToOne: true
+            referencedRelation: "beats"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      all_access_settings: {
+        Row: {
+          enabled: boolean
+          id: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          enabled?: boolean
+          id?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          enabled?: boolean
+          id?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "all_access_settings_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      all_access_webhook_events: {
+        Row: {
+          created_at: string
+          environment: string
+          event_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          environment: string
+          event_id: string
+        }
+        Update: {
+          created_at?: string
+          environment?: string
+          event_id?: string
+        }
+        Relationships: []
+      }
       audio_tag_settings: {
         Row: {
           created_at: string
@@ -2111,6 +2592,7 @@ export type Database = {
           rights_text: string
           short_code: string
           stripe_session_id: string
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -2130,6 +2612,7 @@ export type Database = {
           rights_text: string
           short_code?: string
           stripe_session_id: string
+          user_id?: string | null
         }
         Update: {
           agreement_code?: string
@@ -2148,6 +2631,7 @@ export type Database = {
           rights_text?: string
           short_code?: string
           stripe_session_id?: string
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -2400,7 +2884,31 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      global_video_public: {
+        Row: {
+          contact_email: string | null
+          contact_instagram: string | null
+          id: number | null
+          updated_at: string | null
+          video_url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          contact_email?: string | null
+          contact_instagram?: string | null
+          id?: number | null
+          updated_at?: string | null
+          video_url?: string | null
+        }
+        Update: {
+          contact_email?: string | null
+          contact_instagram?: string | null
+          id?: number | null
+          updated_at?: string | null
+          video_url?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       _credit_pct: {
@@ -2483,6 +2991,14 @@ export type Database = {
         }
         Returns: string
       }
+      admin_set_all_access_enabled: {
+        Args: { p_enabled: boolean }
+        Returns: boolean
+      }
+      all_access_is_enabled: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       beat_audio_access_level: {
         Args: { _object_name: string }
         Returns: string
@@ -2498,6 +3014,11 @@ export type Database = {
       }
       capture_funnel_lead: {
         Args: { _email: string; _ip?: string; _slug: string; _ua?: string }
+        Returns: Json
+      }
+      claim_all_access_beat: { Args: { p_beat_id: string }; Returns: Json }
+      claim_all_access_pending: {
+        Args: { p_token: string; p_user_id: string }
         Returns: Json
       }
       claim_beat:
@@ -2538,6 +3059,25 @@ export type Database = {
       format_beat_credit_terms: {
         Args: { _contributors: Json; _production_credit: string }
         Returns: string
+      }
+      fulfill_all_access_one_time: {
+        Args: {
+          p_amount_cents: number
+          p_customer_id: string
+          p_environment: string
+          p_paid_at: string
+          p_period_end: string
+          p_session_id: string
+          p_user_id: string
+        }
+        Returns: boolean
+      }
+      get_all_access_poll_results: {
+        Args: { p_period: string }
+        Returns: {
+          style: string
+          votes: number
+        }[]
       }
       get_beat_credit_terms: { Args: { _beat_id: string }; Returns: string }
       get_beat_offer: {
@@ -2583,6 +3123,7 @@ export type Database = {
           store_username: string
         }[]
       }
+      has_all_access_benefits: { Args: { p_user_id: string }; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -2667,6 +3208,17 @@ export type Database = {
         Args: { _ad_id: string; _event: string }
         Returns: undefined
       }
+      record_all_access_invoice: {
+        Args: {
+          p_amount_paid_cents: number
+          p_environment: string
+          p_invoice_id: string
+          p_paid_at: string
+          p_subscription_id: string
+          p_user_id: string
+        }
+        Returns: boolean
+      }
       record_beat_checkout_item: {
         Args: { p_funnel: Json; p_license: Json }
         Returns: Json
@@ -2698,6 +3250,23 @@ export type Database = {
           p_stripe_used: number
         }
         Returns: Json
+      }
+      submit_all_access_ballot: {
+        Args: { p_styles: string[]; p_suggestion?: string }
+        Returns: {
+          created_at: string
+          id: string
+          period_key: string
+          styles: string[]
+          suggestion: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "all_access_ballots"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       validate_beat_credit_contributors: {
         Args: { _c: Json }

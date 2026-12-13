@@ -9,12 +9,12 @@ export const Route = createFileRoute("/_authenticated/admin/memberships/settings
       { title: "Membership Settings — MYBEATCATALOG Admin" },
       {
         name: "description",
-        content: "Manage isolated All Access demo release badges and local preview settings.",
+        content: "Manage All Access activation, release badges, and member eligibility.",
       },
       { property: "og:title", content: "Membership Settings — MYBEATCATALOG Admin" },
       {
         property: "og:description",
-        content: "Manage isolated All Access demo release badges and local preview settings.",
+        content: "Manage All Access activation, release badges, and member eligibility.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

@@ -1,8 +1,9 @@
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Check, Crown, LibraryBig } from "lucide-react";
 import { toast } from "sonner";
 import type { StoreBeat } from "@/lib/store.functions";
-import { useAllAccessDemo } from "@/lib/all-access-demo";
+import { useAllAccess } from "@/lib/all-access-provider";
 import { useAllAccessOffer } from "@/components/all-access/offer-sheet";
 
 export function AllAccessCatalogBanner() {
@@ -19,7 +20,7 @@ export function AllAccessCatalogBanner() {
         </div>
         <p className="order-last w-full shrink-0 pl-7 text-left text-[10px] text-muted-foreground md:order-none md:w-auto md:pl-0 md:text-right md:text-[11px]">
           <span className="line-through">$500 standard</span>{" "}
-          <strong className="text-foreground">$150/year locked</strong>
+          <strong className="text-foreground">$97/year locked</strong>
         </p>
         <button
           type="button"
@@ -34,45 +35,45 @@ export function AllAccessCatalogBanner() {
 }
 
 export function AllAccessLicenseUpsell({ beat }: { beat: StoreBeat }) {
-  const { state, activeBenefits, claimDemoBeat } = useAllAccessDemo();
+  const { state, activeBenefits, claimBeat } = useAllAccess();
   const { openOffer } = useAllAccessOffer();
+  const [busy, setBusy] = useState(false);
   const claim = state.claims.find((item) => item.beatId === beat.id);
-
-  if (claim) {
+  if (state.excludedBeatIds.includes(beat.id)) return null;
+  if (claim)
     return (
       <Link
         to="/library"
         className="mb-2 flex min-h-9 items-center gap-2 rounded-lg border border-gold/25 bg-gold/[0.06] px-3 py-1.5 text-[11px] text-gold"
       >
         <Check className="h-3.5 w-3.5 shrink-0" />
-        <span className="min-w-0 flex-1 truncate">In your demo All Access Library</span>
+        <span className="min-w-0 flex-1 truncate">In your All Access Library</span>
         <LibraryBig className="h-3.5 w-3.5 shrink-0" />
       </Link>
     );
-  }
-
-  if (activeBenefits) {
+  if (activeBenefits)
     return (
       <div className="mb-2 flex items-center gap-2 rounded-lg border border-gold/25 bg-gold/[0.06] px-3 py-1.5">
         <Crown className="h-3.5 w-3.5 shrink-0 text-gold" />
         <span className="min-w-0 flex-1 truncate text-[11px] text-muted-foreground">
-          Demo Unlimited WAV+MP3 claim included
+          Unlimited WAV+MP3 claim included
         </span>
         <button
           type="button"
-          onClick={() => {
-            const result = claimDemoBeat(beat);
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            const result = await claimBeat(beat);
+            setBusy(false);
             if (result.ok) toast.success(result.message);
             else toast.error(result.message);
           }}
-          className="min-h-8 shrink-0 rounded-md bg-gold px-2.5 text-[11px] font-bold text-gold-foreground"
+          className="min-h-8 shrink-0 rounded-md bg-gold px-2.5 text-[11px] font-bold text-gold-foreground disabled:opacity-45"
         >
-          Try demo claim
+          {busy ? "Claiming…" : "Claim beat"}
         </button>
       </div>
     );
-  }
-
   return (
     <button
       type="button"

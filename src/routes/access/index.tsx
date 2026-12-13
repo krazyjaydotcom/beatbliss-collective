@@ -2,14 +2,17 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, FileMusic, MessageCircleQuestion, Vote } from "lucide-react";
 import { AllAccessShell } from "@/components/all-access/all-access-shell";
 import { useAllAccessOffer } from "@/components/all-access/offer-sheet";
-import { useAllAccessDemo } from "@/lib/all-access-demo";
+import { useAllAccess } from "@/lib/all-access-provider";
 
 const SITE = "https://mybeatcatalog.com/access";
-const TITLE = "Get All Access — KRAZYJAY Membership Demo";
+const TITLE = "Get All Access — KRAZYJAY Membership";
 const DESCRIPTION =
-  "Explore unlimited eligible beats, monthly guidance from Jay, and member voting in the isolated KRAZYJAY ALL ACCESS preview.";
+  "Get unlimited eligible beats, monthly private guidance from Jay, and member voting for $97/year while continuously active.";
 
 export const Route = createFileRoute("/access/")({
+  validateSearch: (search: Record<string, unknown>): { checkout?: string } => ({
+    checkout: typeof search.checkout === "string" ? search.checkout : undefined,
+  }),
   head: () => ({
     meta: [
       { title: TITLE },
@@ -21,7 +24,6 @@ export const Route = createFileRoute("/access/")({
       { name: "twitter:card", content: "summary" },
       { name: "twitter:title", content: TITLE },
       { name: "twitter:description", content: DESCRIPTION },
-      { name: "robots", content: "noindex,follow" },
     ],
     links: [{ rel: "canonical", href: SITE }],
   }),
@@ -30,17 +32,30 @@ export const Route = createFileRoute("/access/")({
 
 const benefits = [
   { icon: FileMusic, title: "Unlimited eligible beats", body: "WAV+MP3 claims and new releases." },
-  { icon: MessageCircleQuestion, title: "Ask Jay monthly", body: "One private career question." },
+  {
+    icon: MessageCircleQuestion,
+    title: "Ask Jay monthly",
+    body: "One private career question with written or voice replies.",
+  },
   { icon: Vote, title: "Vote", body: "Help choose next month’s production styles." },
 ];
 
 function AllAccessSalesPage() {
-  const { state } = useAllAccessDemo();
+  const { state } = useAllAccess();
+  const { checkout } = Route.useSearch();
   const { openOffer } = useAllAccessOffer();
-
   return (
     <AllAccessShell current="access">
       <div className="mx-auto max-w-4xl px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
+        {checkout === "complete" ? (
+          <p
+            role="status"
+            className="mb-4 rounded-xl border border-gold/25 bg-gold/[0.06] p-4 text-sm text-gold"
+          >
+            Stripe checkout has returned. Your membership appears after verified payment; new buyers
+            also receive a private account link.
+          </p>
+        ) : null}
         <section className="rounded-3xl border border-gold/25 bg-card p-6 sm:p-10">
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold">
             KRAZYJAY ALL ACCESS
@@ -53,8 +68,12 @@ function AllAccessSalesPage() {
           </p>
           <div className="mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <span className="text-muted-foreground line-through">$500 standard</span>
-            <strong className="text-3xl font-black text-gold">$150/year locked</strong>
+            <strong className="text-3xl font-black text-gold">$97/year locked</strong>
           </div>
+          <p className="mt-2 max-w-xl text-xs leading-5 text-muted-foreground">
+            Initial term and renewals are $97 while continuously active. Card billing auto-renews;
+            any separate one-time Stripe payment requires manual renewal.
+          </p>
           <div className="mt-7 grid gap-3 sm:grid-cols-3">
             {benefits.map((benefit) => (
               <div

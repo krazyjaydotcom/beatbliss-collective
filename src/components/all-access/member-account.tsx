@@ -1,21 +1,48 @@
-import { Bell, CalendarClock, Crown } from "lucide-react";
-import { formatAccessMoney, getAccessPlan, type AccessMembershipStatus } from "@/lib/all-access";
-import { useAllAccessDemo } from "@/lib/all-access-demo";
+import { useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { Bell, CalendarClock, CreditCard, Crown } from "lucide-react";
+import { toast } from "sonner";
+import { formatAccessMoney } from "@/lib/all-access";
+import { useAllAccess } from "@/lib/all-access-provider";
+import { createAllAccessPortalSession } from "@/lib/all-access-payments.functions";
+import { getStripeEnvironment } from "@/lib/stripe";
 import { cn } from "@/lib/utils";
 
-function statusCopy(status: AccessMembershipStatus): string {
-  if (status === "active")
-    return "New claims, one monthly question, and voting are available while eligible.";
-  if (status === "delinquent")
-    return "Payment delinquency suspends new benefits. Your saved library and response history remain available.";
-  if (status === "expired")
-    return "Membership benefits have expired. Your saved library and response history remain available.";
-  return "Activate the local demo to try member claims, questions, and voting.";
-}
-
 export function MemberAccount() {
-  const { state, activeBenefits, setDemoStatus, cancelDemoRenewal } = useAllAccessDemo();
-  const plan = getAccessPlan(state.member.planId);
+  const { state, activeBenefits, cancelRenewal, refresh } = useAllAccess();
+  const [busy, setBusy] = useState(false);
+  const portal = useServerFn(createAllAccessPortalSession);
+  const environment = getStripeEnvironment();
+  const statusCopy = activeBenefits
+    ? "New claims, one monthly question, and voting are available."
+    : state.member.status === "delinquent"
+      ? "A payment issue pauses new benefits. Your saved library and response history remain available."
+      : state.member.status === "expired"
+        ? "Your paid term has ended. Your saved library and response history remain available."
+        : "Your membership benefits are not currently active.";
+
+  const cancel = async () => {
+    if (
+      !window.confirm(
+        "Stop the next annual renewal? Benefits continue through the current paid year.",
+      )
+    )
+      return;
+    setBusy(true);
+    const result = await cancelRenewal(environment);
+    setBusy(false);
+    if (result.ok) toast.success(result.message);
+    else toast.error(result.message);
+  };
+  const openPortal = async () => {
+    setBusy(true);
+    const result = await portal({
+      data: { returnUrl: `${window.location.origin}/members`, environment },
+    });
+    setBusy(false);
+    if ("error" in result) toast.error(result.error);
+    else window.open(result.url, "_blank", "noopener,noreferrer");
+  };
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
@@ -50,55 +77,79 @@ export function MemberAccount() {
             </span>
           </div>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            {plan.name} · {statusCopy(state.member.status)}
+            Locked Annual · {statusCopy}
           </p>
           {state.member.renewalAt ? (
             <p className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
-              <CalendarClock className="h-3.5 w-3.5" />{" "}
-              {state.member.autoRenew
-                ? `Demo renews ${new Date(state.member.renewalAt).toLocaleDateString()} at ${formatAccessMoney(plan.renewalCents)}`
-                : `Renewal off · demo access through ${new Date(state.member.renewalAt).toLocaleDateString()}`}
+              <CalendarClock className="h-3.5 w-3.5" />
+              {state.member.paymentKind === "one_time"
+                ? `One-time access through ${new Date(state.member.renewalAt).toLocaleDateString()} · manual renewal required`
+                : state.member.autoRenew
+                  ? `Renews ${new Date(state.member.renewalAt).toLocaleDateString()} at $97.00`
+                  : `Renewal off · access through ${new Date(state.member.renewalAt).toLocaleDateString()}`}
             </p>
           ) : null}
+          {state.member.status !== "none" ? (
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={openPortal}
+                className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border px-4 text-xs font-semibold"
+              >
+                <CreditCard className="h-4 w-4" /> Manage billing with Stripe
+              </button>
+              {state.member.autoRenew ? (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={cancel}
+                  className="min-h-10 rounded-lg border border-border px-4 text-xs font-semibold"
+                >
+                  Cancel next renewal
+                </button>
+              ) : null}
+            </div>
+          ) : null}
         </div>
-        <details className="mt-5 rounded-xl border border-border bg-background/50 p-3">
-          <summary className="cursor-pointer text-xs font-semibold text-gold">
-            Demo account controls
-          </summary>
-          <p className="mt-2 text-xs text-muted-foreground">
-            Test suspension, expiry, and cancellation without touching any account or billing
-            record.
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {(["active", "delinquent", "expired"] as const).map((status) => (
-              <button
-                key={status}
-                type="button"
-                onClick={() => setDemoStatus(status)}
-                className="min-h-9 rounded-lg border border-border px-3 text-xs font-semibold capitalize hover:border-gold/50"
+      </section>
+      <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+        <h2 className="text-lg font-semibold">Payment history</h2>
+        {state.payments.length ? (
+          <ul className="mt-3 space-y-2">
+            {state.payments.map((payment) => (
+              <li
+                key={payment.id}
+                className="flex items-center justify-between rounded-lg bg-secondary/60 px-3 py-2 text-xs"
               >
-                Simulate {status}
-              </button>
+                <span>
+                  {new Date(payment.paidAt).toLocaleDateString()} ·{" "}
+                  {payment.kind === "one_time" ? "One annual payment" : "Annual card billing"}
+                </span>
+                <strong className="text-gold">{formatAccessMoney(payment.amountCents)}</strong>
+              </li>
             ))}
-            {state.member.status === "active" && state.member.autoRenew ? (
-              <button
-                type="button"
-                onClick={cancelDemoRenewal}
-                className="min-h-9 rounded-lg border border-border px-3 text-xs font-semibold hover:border-gold/50"
-              >
-                Cancel demo renewal
-              </button>
-            ) : null}
-          </div>
-        </details>
+          </ul>
+        ) : (
+          <p className="mt-3 text-sm text-muted-foreground">No verified All Access payments yet.</p>
+        )}
       </section>
       <section
         aria-labelledby="alerts-heading"
         className="rounded-2xl border border-border bg-card p-5 sm:p-6"
       >
-        <h2 id="alerts-heading" className="flex items-center gap-2 text-lg font-semibold">
-          <Bell className="h-5 w-5 text-gold" /> In-app alerts
-        </h2>
+        <div className="flex items-center justify-between">
+          <h2 id="alerts-heading" className="flex items-center gap-2 text-lg font-semibold">
+            <Bell className="h-5 w-5 text-gold" /> In-app alerts
+          </h2>
+          <button
+            type="button"
+            onClick={() => void refresh()}
+            className="text-xs text-gold underline"
+          >
+            Refresh
+          </button>
+        </div>
         {state.notifications.length ? (
           <ul className="mt-3 space-y-2">
             {state.notifications.map((notification) => (
@@ -107,11 +158,14 @@ export function MemberAccount() {
                 className="rounded-lg bg-secondary/60 px-3 py-2 text-xs leading-5 text-muted-foreground"
               >
                 {notification.body}
+                <time className="mt-1 block text-[10px]">
+                  {new Date(notification.createdAt).toLocaleString()}
+                </time>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="mt-3 text-sm text-muted-foreground">No demo alerts yet.</p>
+          <p className="mt-3 text-sm text-muted-foreground">No membership alerts yet.</p>
         )}
       </section>
     </div>

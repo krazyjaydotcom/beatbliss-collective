@@ -1,0 +1,3 @@
+CREATE INDEX all_access_notifications_user_created_idx ON public.all_access_notifications(user_id,created_at DESC);
+CREATE INDEX all_access_replies_question_idx ON public.all_access_replies(question_id);
+CREATE INDEX all_access_settings_updated_by_idx ON public.all_access_settings(updated_by);

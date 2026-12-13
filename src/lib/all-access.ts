@@ -1,6 +1,9 @@
 export const ALL_ACCESS_TIME_ZONE = "America/New_York";
+export const ALL_ACCESS_LOCKED_CENTS = 9700;
+export const ALL_ACCESS_STANDARD_CENTS = 50000;
 
-export type AccessPlanId = "standard" | "locked" | "installments_3" | "installments_6";
+export type AccessPlanId = "standard" | "locked";
+export type AccessBillingKind = "card_subscription" | "one_time";
 export type AccessMembershipStatus = "none" | "active" | "delinquent" | "expired";
 
 export type AccessPlan = {
@@ -9,8 +12,7 @@ export type AccessPlan = {
   eyebrow: string;
   amountCents: number;
   totalCents: number;
-  installments: number;
-  interval: "year" | "month";
+  interval: "year";
   renewalCents: number;
   summary: string;
   renewalTerm: string;
@@ -21,53 +23,25 @@ export const ALL_ACCESS_PLANS: AccessPlan[] = [
     id: "locked",
     name: "Locked Annual",
     eyebrow: "Best value",
-    amountCents: 15000,
-    totalCents: 15000,
-    installments: 1,
+    amountCents: ALL_ACCESS_LOCKED_CENTS,
+    totalCents: ALL_ACCESS_LOCKED_CENTS,
     interval: "year",
-    renewalCents: 15000,
-    summary: "$150 today, then $150 annually while continuously active.",
+    renewalCents: ALL_ACCESS_LOCKED_CENTS,
+    summary: "$97 today, then $97 annually while continuously active.",
     renewalTerm:
-      "Renews at $150/year on your anniversary while continuously active. Cancel anytime; access continues through the paid term. If it lapses, the locked rate is not guaranteed.",
-  },
-  {
-    id: "installments_3",
-    name: "3-Pay",
-    eyebrow: "First-year flexibility",
-    amountCents: 6000,
-    totalCents: 18000,
-    installments: 3,
-    interval: "month",
-    renewalCents: 15000,
-    summary: "3 monthly payments of $60. First-year total: $180.",
-    renewalTerm:
-      "After all 3 monthly payments, renews at $150/year on your first anniversary. Cancel anytime; no installment refund is implied. Delinquent payments suspend new benefits.",
-  },
-  {
-    id: "installments_6",
-    name: "6-Pay",
-    eyebrow: "Smaller monthly payments",
-    amountCents: 3500,
-    totalCents: 21000,
-    installments: 6,
-    interval: "month",
-    renewalCents: 15000,
-    summary: "6 monthly payments of $35. First-year total: $210.",
-    renewalTerm:
-      "After all 6 monthly payments, renews at $150/year on your first anniversary. Cancel anytime; no installment refund is implied. Delinquent payments suspend new benefits.",
+      "Annual card membership auto-renews at $97/year while continuously active. Cancel anytime; access continues through the paid term. If it lapses, the locked rate is not guaranteed.",
   },
   {
     id: "standard",
     name: "Standard Annual",
-    eyebrow: "Flexible annual membership",
-    amountCents: 50000,
-    totalCents: 50000,
-    installments: 1,
+    eyebrow: "Standard comparison",
+    amountCents: ALL_ACCESS_STANDARD_CENTS,
+    totalCents: ALL_ACCESS_STANDARD_CENTS,
     interval: "year",
-    renewalCents: 50000,
-    summary: "$500 today, then $500 annually.",
+    renewalCents: ALL_ACCESS_STANDARD_CENTS,
+    summary: "Standard membership is $500/year.",
     renewalTerm:
-      "Renews at $500/year on your anniversary. Cancel anytime; access continues through the paid term.",
+      "The $500 standard price is comparison information, not a separate checkout offer.",
   },
 ];
 
@@ -87,19 +61,19 @@ export function stemUpgradeCents(trackoutPriceCents: number): number {
   return Math.max(0, Math.round(trackoutPriceCents * 0.5));
 }
 
-export function installmentPhaseCounts(
-  planId: AccessPlanId,
-): { paidMonthlyPhases: number; noChargeMonthlyPhases: number } | null {
-  const plan = getAccessPlan(planId);
-  if (plan.installments === 1) return null;
-  return {
-    paidMonthlyPhases: plan.installments,
-    noChargeMonthlyPhases: 12 - plan.installments,
-  };
-}
-
-export function hasAllAccessBenefits(status: AccessMembershipStatus, eligible: boolean): boolean {
-  return status === "active" && eligible;
+export function hasAllAccessBenefits(
+  status: AccessMembershipStatus,
+  eligible: boolean,
+  currentPeriodEnd?: string | null,
+  now: Date = new Date(),
+): boolean {
+  if (status !== "active" || !eligible) return false;
+  if (currentPeriodEnd !== undefined) {
+    if (!currentPeriodEnd) return false;
+    const end = new Date(currentPeriodEnd).getTime();
+    return Number.isFinite(end) && end > now.getTime();
+  }
+  return true;
 }
 
 type EasternParts = { year: number; month: number; day: number };

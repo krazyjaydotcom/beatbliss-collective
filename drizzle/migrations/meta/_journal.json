@@ -78,6 +78,34 @@
       "when": 1795234978325,
       "tag": "0010_tighten_public_beat_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797121442939,
+      "tag": "0011_production_all_access_memberships",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797121468503,
+      "tag": "0012_index_all_access_foreign_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797121513873,
+      "tag": "0013_all_access_paid_account_claims",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797121911651,
+      "tag": "0014_all_access_manual_renewal_extension",
+      "breakpoints": true
     }
   ]
 }

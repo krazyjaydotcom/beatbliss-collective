@@ -5,11 +5,11 @@ export const Route = createFileRoute("/_authenticated/admin/memberships/")({
   head: () => ({
     meta: [
       { title: "Membership Members — MYBEATCATALOG Admin" },
-      { name: "description", content: "Review the isolated All Access demo member and activity." },
+      { name: "description", content: "Review verified All Access members and their activity." },
       { property: "og:title", content: "Membership Members — MYBEATCATALOG Admin" },
       {
         property: "og:description",
-        content: "Review the isolated All Access demo member and activity.",
+        content: "Review verified All Access members and their activity.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

@@ -1,49 +1,98 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- undeployed tables are intentionally absent from generated Cloud types. */
+/* eslint-disable @typescript-eslint/no-explicit-any -- nested member/admin DTOs are mapped at the server boundary. */
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { easternMonthKey, isSafeMusicLink } from "@/lib/all-access";
 
-/** Production server boundaries for the undeployed schema in db/all-access-preview.sql. */
+async function assertAdmin(context: { supabase: any; userId: string }) {
+  const { data: isAdmin, error } = await context.supabase.rpc("has_role", {
+    _user_id: context.userId,
+    _role: "admin",
+  });
+  if (error || !isAdmin) throw new Error("Forbidden");
+}
+
 export const getMyAllAccess = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const sb = context.supabase as any;
-    const [membership, claims, questions, ballots, notifications] = await Promise.all([
-      sb.from("all_access_memberships").select("*").eq("user_id", context.userId).maybeSingle(),
-      sb
-        .from("all_access_claims")
-        .select("*,purchase_licenses(*)")
-        .eq("user_id", context.userId)
-        .order("claimed_at", { ascending: false })
-        .limit(500),
-      sb
-        .from("all_access_questions")
-        .select("*,all_access_replies(*)")
-        .eq("user_id", context.userId)
-        .order("created_at", { ascending: false })
-        .limit(120),
-      sb
-        .from("all_access_ballots")
-        .select("*")
-        .eq("user_id", context.userId)
-        .order("created_at", { ascending: false })
-        .limit(24),
-      sb
-        .from("all_access_notifications")
-        .select("*")
-        .eq("user_id", context.userId)
-        .order("created_at", { ascending: false })
-        .limit(50),
-    ]);
-    for (const result of [membership, claims, questions, ballots, notifications])
+    const [profile, membership, claims, questions, ballots, notifications, payments] =
+      await Promise.all([
+        sb
+          .from("profiles")
+          .select("email,display_name,full_name")
+          .eq("id", context.userId)
+          .maybeSingle(),
+        sb.from("all_access_memberships").select("*").eq("user_id", context.userId).maybeSingle(),
+        sb
+          .from("all_access_claims")
+          .select("*,purchase_licenses(*)")
+          .eq("user_id", context.userId)
+          .order("claimed_at", { ascending: false })
+          .limit(500),
+        sb
+          .from("all_access_questions")
+          .select("*,all_access_replies(*)")
+          .eq("user_id", context.userId)
+          .order("created_at", { ascending: false })
+          .limit(120),
+        sb
+          .from("all_access_ballots")
+          .select("*")
+          .eq("user_id", context.userId)
+          .order("created_at", { ascending: false })
+          .limit(24),
+        sb
+          .from("all_access_notifications")
+          .select("*")
+          .eq("user_id", context.userId)
+          .order("created_at", { ascending: false })
+          .limit(50),
+        sb
+          .from("all_access_payments")
+          .select("*")
+          .eq("user_id", context.userId)
+          .order("paid_at", { ascending: false })
+          .limit(24),
+      ]);
+    for (const result of [
+      profile,
+      membership,
+      claims,
+      questions,
+      ballots,
+      notifications,
+      payments,
+    ]) {
       if (result.error) throw new Error("All Access data could not be loaded");
+    }
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const period = easternMonthKey(new Date());
+    const [requested, poll, exclusions] = await Promise.all([
+      supabaseAdmin
+        .from("all_access_requested_releases")
+        .select("beat_id,period_key")
+        .eq("period_key", period)
+        .limit(500),
+      supabaseAdmin
+        .from("all_access_polls")
+        .select("period_key,phase")
+        .eq("period_key", period)
+        .maybeSingle(),
+      supabaseAdmin.from("all_access_beat_exclusions").select("beat_id").limit(500),
+    ]);
     return {
+      profile: profile.data,
       membership: membership.data,
       claims: claims.data ?? [],
       questions: questions.data ?? [],
       ballots: ballots.data ?? [],
       notifications: notifications.data ?? [],
+      payments: payments.data ?? [],
+      requestedBeatIds: (requested.data ?? []).map((item) => item.beat_id),
+      excludedBeatIds: (exclusions.data ?? []).map((item) => item.beat_id),
+      pollOverride: poll.data?.phase ?? "automatic",
+      serverNow: new Date().toISOString(),
     };
   });
 
@@ -65,12 +114,11 @@ export const askAllAccessQuestion = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data, context }) => {
-    const period = easternMonthKey(new Date());
     const { data: question, error } = await (context.supabase as any)
       .from("all_access_questions")
       .insert({
         user_id: context.userId,
-        period_key: period,
+        period_key: easternMonthKey(new Date()),
         category: data.category,
         body: data.body,
         music_link: data.musicLink || null,
@@ -102,7 +150,10 @@ export const submitAllAccessBallot = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { data: ballot, error } = await (context.supabase as any).rpc(
       "submit_all_access_ballot",
-      { p_styles: data.styles, p_suggestion: data.suggestion },
+      {
+        p_styles: data.styles,
+        p_suggestion: data.suggestion,
+      },
     );
     if (error) throw new Error(error.message);
     return ballot;
@@ -112,8 +163,6 @@ export const claimAllAccessBeat = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ beatId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
-    // The security-definer RPC atomically checks current benefits and the unique
-    // member/beat claim before issuing exactly one canonical Unlimited license.
     const { data: license, error } = await (context.supabase as any).rpc("claim_all_access_beat", {
       p_beat_id: data.beatId,
     });
@@ -125,6 +174,9 @@ export const claimAllAccessBeat = createServerFn({ method: "POST" })
       .eq("id", data.beatId)
       .single();
     if (beatError || !beat) throw new Error("Claim saved, but delivery files could not be loaded");
+    const downloadPageUrl = license.short_code
+      ? `https://mybeatcatalog.com/d/${license.short_code}`
+      : `https://mybeatcatalog.com/download/${license.download_token}`;
     const { queueBuyerPurchaseEmail } = await import("@/lib/beat-landing-email.server");
     await queueBuyerPurchaseEmail({
       to: license.email,
@@ -140,11 +192,42 @@ export const claimAllAccessBeat = createServerFn({ method: "POST" })
       beatSlug: beat.landing_slug,
       agreementCode: license.agreement_code,
       creditSnapshot: license.credit_snapshot,
-      downloadPageUrl: license.short_code
-        ? `https://mybeatcatalog.com/d/${license.short_code}`
-        : `https://mybeatcatalog.com/download/${license.download_token}`,
+      downloadPageUrl,
     });
-    return license;
+    return { ...license, downloadPageUrl };
+  });
+
+export const getAllAccessVoiceReply = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ replyId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: reply, error } = await (context.supabase as any)
+      .from("all_access_replies")
+      .select("id,voice_path")
+      .eq("id", data.replyId)
+      .eq("kind", "voice")
+      .maybeSingle();
+    if (error || !reply?.voice_path) throw new Error("Voice reply not found");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: signed, error: signError } = await supabaseAdmin.storage
+      .from("all-access-voice")
+      .createSignedUrl(reply.voice_path, 60);
+    if (signError || !signed?.signedUrl) throw new Error("Voice reply could not be loaded");
+    return { url: signed.signedUrl, expiresInSeconds: 60 };
+  });
+
+export const getAllAccessPollResults = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({ period: z.string().regex(/^\d{4}-\d{2}$/) }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: totals, error } = await (context.supabase as any).rpc(
+      "get_all_access_poll_results",
+      { p_period: data.period },
+    );
+    if (error) throw new Error("Poll results are not yet available");
+    return totals ?? [];
   });
 
 export const replyAllAccessQuestion = createServerFn({ method: "POST" })
@@ -167,11 +250,7 @@ export const replyAllAccessQuestion = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data, context }) => {
-    const { data: isAdmin, error: roleError } = await context.supabase.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "admin",
-    });
-    if (roleError || !isAdmin) throw new Error("Forbidden");
+    await assertAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: question, error: questionError } = await (supabaseAdmin as any)
       .from("all_access_questions")
@@ -201,29 +280,21 @@ export const replyAllAccessQuestion = createServerFn({ method: "POST" })
       .select("*")
       .single();
     if (error) throw new Error("Reply could not be saved");
-    await (supabaseAdmin as any).from("all_access_notifications").insert({
-      user_id: question.user_id,
-      body: "KRAZYJAY replied to your private All Access question.",
-    });
-    return {
-      reply,
-      emailPreview: {
-        sent: false,
-        subject: `KRAZYJAY replied to your ${question.category} question`,
-        body: data.kind === "written" ? data.body : "You have a voice reply in the Members Hub.",
-      },
-    };
+    const { error: notifyError } = await (supabaseAdmin as any)
+      .from("all_access_notifications")
+      .insert({
+        user_id: question.user_id,
+        body: "KRAZYJAY replied to your private All Access question.",
+      });
+    if (notifyError) throw new Error("Reply saved, but the member alert could not be created");
+    return reply;
   });
 
 export const restoreAllAccessQuestionCredit = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ questionId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
-    const { data: isAdmin } = await context.supabase.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "admin",
-    });
-    if (!isAdmin) throw new Error("Forbidden");
+    await assertAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await (supabaseAdmin as any)
       .from("all_access_questions")
@@ -231,6 +302,33 @@ export const restoreAllAccessQuestionCredit = createServerFn({ method: "POST" })
       .eq("id", data.questionId);
     if (error) throw new Error("Question credit could not be restored");
     return { restored: true };
+  });
+
+export const adminGetAllAccessMembers = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const [memberships, claims, questions, ballots] = await Promise.all([
+      (supabaseAdmin as any)
+        .from("all_access_memberships")
+        .select("*,profiles(email,display_name,full_name)")
+        .order("updated_at", { ascending: false })
+        .limit(500),
+      (supabaseAdmin as any).from("all_access_claims").select("user_id").limit(5000),
+      (supabaseAdmin as any).from("all_access_questions").select("user_id").limit(5000),
+      (supabaseAdmin as any).from("all_access_ballots").select("user_id").limit(5000),
+    ]);
+    for (const result of [memberships, claims, questions, ballots])
+      if (result.error) throw new Error("Membership records could not be loaded");
+    const count = (rows: { user_id: string }[], userId: string) =>
+      rows.filter((row) => row.user_id === userId).length;
+    return (memberships.data ?? []).map((member: any) => ({
+      ...member,
+      claimCount: count(claims.data ?? [], member.user_id),
+      questionCount: count(questions.data ?? [], member.user_id),
+      ballotCount: count(ballots.data ?? [], member.user_id),
+    }));
   });
 
 export const adminSetAllAccessMembership = createServerFn({ method: "POST" })
@@ -245,11 +343,7 @@ export const adminSetAllAccessMembership = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data, context }) => {
-    const { data: isAdmin } = await context.supabase.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "admin",
-    });
-    if (!isAdmin) throw new Error("Forbidden");
+    await assertAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await (supabaseAdmin as any)
       .from("all_access_memberships")
@@ -263,28 +357,10 @@ export const adminSetAllAccessMembership = createServerFn({ method: "POST" })
     return { saved: true };
   });
 
-export const getAllAccessPollResults = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
-    z.object({ period: z.string().regex(/^\d{4}-\d{2}$/) }).parse(input),
-  )
-  .handler(async ({ data, context }) => {
-    const { data: totals, error } = await (context.supabase as any).rpc(
-      "get_all_access_poll_results",
-      { p_period: data.period },
-    );
-    if (error) throw new Error("Poll results are not yet available");
-    return totals ?? [];
-  });
-
 export const adminGetAllAccessInbox = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data: isAdmin } = await context.supabase.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "admin",
-    });
-    if (!isAdmin) throw new Error("Forbidden");
+    await assertAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data, error } = await (supabaseAdmin as any)
       .from("all_access_questions")
@@ -293,6 +369,27 @@ export const adminGetAllAccessInbox = createServerFn({ method: "GET" })
       .limit(200);
     if (error) throw new Error("The All Access inbox could not be loaded");
     return data ?? [];
+  });
+
+export const adminGetAllAccessBallots = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const [ballots, poll] = await Promise.all([
+      (supabaseAdmin as any)
+        .from("all_access_ballots")
+        .select("*,profiles(email,display_name,full_name)")
+        .order("created_at", { ascending: false })
+        .limit(500),
+      (supabaseAdmin as any)
+        .from("all_access_polls")
+        .select("*")
+        .eq("period_key", easternMonthKey(new Date()))
+        .maybeSingle(),
+    ]);
+    if (ballots.error || poll.error) throw new Error("Voting records could not be loaded");
+    return { ballots: ballots.data ?? [], phase: poll.data?.phase ?? "automatic" };
   });
 
 export const adminSetAllAccessPoll = createServerFn({ method: "POST" })
@@ -306,11 +403,7 @@ export const adminSetAllAccessPoll = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data, context }) => {
-    const { data: isAdmin } = await context.supabase.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "admin",
-    });
-    if (!isAdmin) throw new Error("Forbidden");
+    await assertAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await (supabaseAdmin as any)
       .from("all_access_polls")
@@ -320,6 +413,27 @@ export const adminSetAllAccessPoll = createServerFn({ method: "POST" })
       );
     if (error) throw new Error("Poll controls could not be saved");
     return { saved: true };
+  });
+
+export const adminGetAllAccessLibraryControls = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const [requested, excluded] = await Promise.all([
+      (supabaseAdmin as any)
+        .from("all_access_requested_releases")
+        .select("beat_id,period_key")
+        .order("created_at", { ascending: false })
+        .limit(500),
+      (supabaseAdmin as any)
+        .from("all_access_beat_exclusions")
+        .select("beat_id,reason")
+        .order("created_at", { ascending: false })
+        .limit(500),
+    ]);
+    if (requested.error || excluded.error) throw new Error("Library controls could not be loaded");
+    return { requested: requested.data ?? [], excluded: excluded.data ?? [] };
   });
 
 export const adminSetRequestedRelease = createServerFn({ method: "POST" })
@@ -334,11 +448,7 @@ export const adminSetRequestedRelease = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data, context }) => {
-    const { data: isAdmin } = await context.supabase.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "admin",
-    });
-    if (!isAdmin) throw new Error("Forbidden");
+    await assertAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const query = data.enabled
       ? (supabaseAdmin as any)
@@ -353,22 +463,29 @@ export const adminSetRequestedRelease = createServerFn({ method: "POST" })
     return { saved: true };
   });
 
-export const getAllAccessVoiceReply = createServerFn({ method: "GET" })
+export const adminSetAllAccessBeatExclusion = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ replyId: z.string().uuid() }).parse(input))
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        beatId: z.string().uuid(),
+        excluded: z.boolean(),
+        reason: z.string().trim().max(500),
+      })
+      .parse(input),
+  )
   .handler(async ({ data, context }) => {
-    // RLS allows only the question owner or an admin to reach this point.
-    const { data: reply, error } = await (context.supabase as any)
-      .from("all_access_replies")
-      .select("id,voice_path")
-      .eq("id", data.replyId)
-      .eq("kind", "voice")
-      .maybeSingle();
-    if (error || !reply?.voice_path) throw new Error("Voice reply not found");
+    await assertAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: signed, error: signError } = await supabaseAdmin.storage
-      .from("all-access-voice")
-      .createSignedUrl(reply.voice_path, 60);
-    if (signError || !signed?.signedUrl) throw new Error("Voice reply could not be loaded");
-    return { url: signed.signedUrl, expiresInSeconds: 60 };
+    const query = data.excluded
+      ? (supabaseAdmin as any)
+          .from("all_access_beat_exclusions")
+          .upsert({ beat_id: data.beatId, reason: data.reason || null }, { onConflict: "beat_id" })
+      : (supabaseAdmin as any)
+          .from("all_access_beat_exclusions")
+          .delete()
+          .eq("beat_id", data.beatId);
+    const { error } = await query;
+    if (error) throw new Error("Beat eligibility could not be updated");
+    return { saved: true };
   });

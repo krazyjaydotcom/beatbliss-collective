@@ -86,6 +86,7 @@ import { Route as AuthenticatedAdminSupportRouteImport } from './routes/_authent
 import { Route as AuthenticatedAdminTagsRouteImport } from './routes/_authenticated/admin/tags'
 import { Route as AuthenticatedAdminTasksRouteImport } from './routes/_authenticated/admin/tasks'
 import { Route as AuthenticatedAdminWhitelistRouteImport } from './routes/_authenticated/admin/whitelist'
+import { Route as AccessClaimTokenRouteImport } from './routes/access/claim.$token'
 import { Route as ApiPublicBeatAttachmentRouteImport } from './routes/api/public/beat-attachment'
 import { Route as ApiPublicBeatClaimRouteImport } from './routes/api/public/beat-claim'
 import { Route as ApiPublicBeatFreeDownloadRouteImport } from './routes/api/public/beat-free-download'
@@ -514,6 +515,11 @@ const AuthenticatedAdminWhitelistRoute =
     path: '/whitelist',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AccessClaimTokenRoute = AccessClaimTokenRouteImport.update({
+  id: '/claim/$token',
+  path: '/claim/$token',
+  getParentRoute: () => AccessRoute,
+} as any)
 const ApiPublicBeatAttachmentRoute = ApiPublicBeatAttachmentRouteImport.update({
   id: '/api/public/beat-attachment',
   path: '/api/public/beat-attachment',
@@ -680,6 +686,7 @@ export interface FileRoutesByFullPath {
   '/admin/tags': typeof AuthenticatedAdminTagsRoute
   '/admin/tasks': typeof AuthenticatedAdminTasksRoute
   '/admin/whitelist': typeof AuthenticatedAdminWhitelistRoute
+  '/access/claim/$token': typeof AccessClaimTokenRoute
   '/api/public/beat-attachment': typeof ApiPublicBeatAttachmentRoute
   '/api/public/beat-claim': typeof ApiPublicBeatClaimRoute
   '/api/public/beat-free-download': typeof ApiPublicBeatFreeDownloadRoute
@@ -771,6 +778,7 @@ export interface FileRoutesByTo {
   '/admin/tags': typeof AuthenticatedAdminTagsRoute
   '/admin/tasks': typeof AuthenticatedAdminTasksRoute
   '/admin/whitelist': typeof AuthenticatedAdminWhitelistRoute
+  '/access/claim/$token': typeof AccessClaimTokenRoute
   '/api/public/beat-attachment': typeof ApiPublicBeatAttachmentRoute
   '/api/public/beat-claim': typeof ApiPublicBeatClaimRoute
   '/api/public/beat-free-download': typeof ApiPublicBeatFreeDownloadRoute
@@ -867,6 +875,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/tags': typeof AuthenticatedAdminTagsRoute
   '/_authenticated/admin/tasks': typeof AuthenticatedAdminTasksRoute
   '/_authenticated/admin/whitelist': typeof AuthenticatedAdminWhitelistRoute
+  '/access/claim/$token': typeof AccessClaimTokenRoute
   '/api/public/beat-attachment': typeof ApiPublicBeatAttachmentRoute
   '/api/public/beat-claim': typeof ApiPublicBeatClaimRoute
   '/api/public/beat-free-download': typeof ApiPublicBeatFreeDownloadRoute
@@ -963,6 +972,7 @@ export interface FileRouteTypes {
     | '/admin/tags'
     | '/admin/tasks'
     | '/admin/whitelist'
+    | '/access/claim/$token'
     | '/api/public/beat-attachment'
     | '/api/public/beat-claim'
     | '/api/public/beat-free-download'
@@ -1054,6 +1064,7 @@ export interface FileRouteTypes {
     | '/admin/tags'
     | '/admin/tasks'
     | '/admin/whitelist'
+    | '/access/claim/$token'
     | '/api/public/beat-attachment'
     | '/api/public/beat-claim'
     | '/api/public/beat-free-download'
@@ -1149,6 +1160,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/tags'
     | '/_authenticated/admin/tasks'
     | '/_authenticated/admin/whitelist'
+    | '/access/claim/$token'
     | '/api/public/beat-attachment'
     | '/api/public/beat-claim'
     | '/api/public/beat-free-download'
@@ -1752,6 +1764,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminWhitelistRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/access/claim/$token': {
+      id: '/access/claim/$token'
+      path: '/claim/$token'
+      fullPath: '/access/claim/$token'
+      preLoaderRoute: typeof AccessClaimTokenRouteImport
+      parentRoute: typeof AccessRoute
+    }
     '/api/public/beat-attachment': {
       id: '/api/public/beat-attachment'
       path: '/api/public/beat-attachment'
@@ -2006,11 +2025,13 @@ const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
 interface AccessRouteChildren {
   AccessAdminRoute: typeof AccessAdminRoute
   AccessIndexRoute: typeof AccessIndexRoute
+  AccessClaimTokenRoute: typeof AccessClaimTokenRoute
 }
 
 const AccessRouteChildren: AccessRouteChildren = {
   AccessAdminRoute: AccessAdminRoute,
   AccessIndexRoute: AccessIndexRoute,
+  AccessClaimTokenRoute: AccessClaimTokenRoute,
 }
 
 const AccessRouteWithChildren =

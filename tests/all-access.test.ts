@@ -6,7 +6,6 @@ import {
   easternMonthKey,
   getAccessPlan,
   hasAllAccessBenefits,
-  installmentPhaseCounts,
   isSafeMusicLink,
   monthlyQuestionAvailable,
   pollSchedule,
@@ -14,37 +13,26 @@ import {
   validateBallot,
 } from "../src/lib/all-access.ts";
 
-test("All Access prices and first-year totals match the approved membership offers", () => {
+test("All Access uses a $97 locked initial and renewal price with $500 comparison only", () => {
   assert.deepEqual(
-    ALL_ACCESS_PLANS.map((plan) => [
-      plan.id,
-      plan.amountCents,
-      plan.totalCents,
-      plan.installments,
-      plan.renewalCents,
-    ]),
+    ALL_ACCESS_PLANS.map((plan) => [plan.id, plan.amountCents, plan.totalCents, plan.renewalCents]),
     [
-      ["locked", 15000, 15000, 1, 15000],
-      ["installments_3", 6000, 18000, 3, 15000],
-      ["installments_6", 3500, 21000, 6, 15000],
-      ["standard", 50000, 50000, 1, 50000],
+      ["locked", 9700, 9700, 9700],
+      ["standard", 50000, 50000, 50000],
     ],
   );
-  assert.equal(getAccessPlan("installments_3").interval, "month");
-  assert.equal(getAccessPlan("standard").interval, "year");
+  assert.equal(getAccessPlan("locked").interval, "year");
+  assert.equal(
+    ALL_ACCESS_PLANS.some((plan) => plan.id.includes("installment")),
+    false,
+  );
+  assert.match(getAccessPlan("standard").renewalTerm, /not a separate checkout offer/);
 });
 
-test("installment schedules stop paid months and reach annual renewal on the anniversary", () => {
-  assert.deepEqual(installmentPhaseCounts("installments_3"), {
-    paidMonthlyPhases: 3,
-    noChargeMonthlyPhases: 9,
-  });
-  assert.deepEqual(installmentPhaseCounts("installments_6"), {
-    paidMonthlyPhases: 6,
-    noChargeMonthlyPhases: 6,
-  });
-  assert.equal(installmentPhaseCounts("locked"), null);
-  assert.equal(installmentPhaseCounts("standard"), null);
+test("no merchant installment schedule helper or 3/6-pay plan remains", () => {
+  assert.equal("installments_3" in getAccessPlan("locked"), false);
+  assert.equal("installments" in getAccessPlan("locked"), false);
+  assert.equal(ALL_ACCESS_PLANS.length, 2);
 });
 
 test("STEM upgrades are exactly half the eligible trackout price", () => {
@@ -52,12 +40,14 @@ test("STEM upgrades are exactly half the eligible trackout price", () => {
   assert.equal(stemUpgradeCents(14999), 7500);
 });
 
-test("only active and eligible members receive new benefits", () => {
-  assert.equal(hasAllAccessBenefits("active", true), true);
-  assert.equal(hasAllAccessBenefits("active", false), false);
-  assert.equal(hasAllAccessBenefits("delinquent", true), false);
-  assert.equal(hasAllAccessBenefits("expired", true), false);
-  assert.equal(hasAllAccessBenefits("none", true), false);
+test("only active eligible members inside their paid term receive new benefits", () => {
+  const now = new Date("2026-12-13T00:00:00.000Z");
+  assert.equal(hasAllAccessBenefits("active", true, "2027-01-01T00:00:00.000Z", now), true);
+  assert.equal(hasAllAccessBenefits("active", false, "2027-01-01T00:00:00.000Z", now), false);
+  assert.equal(hasAllAccessBenefits("delinquent", true, "2027-01-01T00:00:00.000Z", now), false);
+  assert.equal(hasAllAccessBenefits("expired", true, "2027-01-01T00:00:00.000Z", now), false);
+  assert.equal(hasAllAccessBenefits("active", true, "2026-12-12T00:00:00.000Z", now), false);
+  assert.equal(hasAllAccessBenefits("active", true, null, now), false);
 });
 
 test("monthly question credit follows Eastern calendar months and never rolls over", () => {
@@ -89,7 +79,7 @@ test("ballots require one to three distinct supported styles", () => {
   assert.equal(validateBallot(["Unknown"]), "Choose a style from the ballot.");
 });
 
-test("annual renewal preserves the anniversary including leap-day starts", () => {
+test("annual terms preserve the anniversary including leap-day starts", () => {
   assert.equal(anniversaryIso("2026-12-12T21:00:00.000Z"), "2027-12-12T21:00:00.000Z");
   assert.equal(anniversaryIso("2024-02-29T12:00:00.000Z"), "2025-02-28T12:00:00.000Z");
 });

@@ -17,15 +17,16 @@ function getAdmin() {
   return createClient<Database>(url, key, { auth: { persistSession: false } });
 }
 
-function tierFromMetadataOrLookup(metadataTier: string | undefined, lookupKey: string | null | undefined) {
-  if (metadataTier === "artist" || metadataTier === "label" || metadataTier === "none") return metadataTier;
+function tierFromMetadataOrLookup(
+  metadataTier: string | undefined,
+  lookupKey: string | null | undefined,
+) {
+  if (metadataTier === "artist" || metadataTier === "label" || metadataTier === "none")
+    return metadataTier;
   return tierFromLookupKey(lookupKey);
 }
 
-async function applySubscription(
-  env: StripeEnv,
-  sub: Stripe.Subscription,
-) {
+async function applySubscription(env: StripeEnv, sub: Stripe.Subscription) {
   const stripe = createStripeClient(env);
   const admin = getAdmin();
 
@@ -50,9 +51,10 @@ async function applySubscription(
     const price = await stripe.prices.retrieve(priceId);
     lookupKey = price.lookup_key ?? null;
   }
-  const tier = sub.status === "canceled" || sub.status === "incomplete_expired" || sub.status === "unpaid"
-    ? "none"
-    : tierFromMetadataOrLookup(sub.metadata?.tier, lookupKey);
+  const tier =
+    sub.status === "canceled" || sub.status === "incomplete_expired" || sub.status === "unpaid"
+      ? "none"
+      : tierFromMetadataOrLookup(sub.metadata?.tier, lookupKey);
 
   // current_period_end lives on the subscription item in newer Stripe API versions
   const periodEndUnix =
@@ -75,15 +77,13 @@ async function applySubscription(
 
 const CREDITS_PER_TIER: Record<string, number> = { artist: 10, label: 25 };
 
-async function grantMonthlyCredits(
-  env: StripeEnv,
-  invoice: Stripe.Invoice,
-) {
+async function grantMonthlyCredits(env: StripeEnv, invoice: Stripe.Invoice) {
   const stripe = createStripeClient(env);
   const admin = getAdmin();
 
   // Only grant for subscription invoices that were actually paid
-  const subId = (invoice as unknown as { subscription?: string | Stripe.Subscription }).subscription;
+  const subId = (invoice as unknown as { subscription?: string | Stripe.Subscription })
+    .subscription;
   if (!subId || invoice.status !== "paid") return;
   const subscriptionId = typeof subId === "string" ? subId : subId.id;
 
@@ -160,17 +160,23 @@ export const Route = createFileRoute("/api/public/payments/webhook")({
 
         let event: Stripe.Event;
         try {
-          event = await stripe.webhooks.constructEventAsync(
-            body,
-            signature,
-            getWebhookSecret(env),
-          );
+          event = await stripe.webhooks.constructEventAsync(body, signature, getWebhookSecret(env));
         } catch (err) {
           console.error("[webhook] signature verification failed", err);
           return new Response("Invalid signature", { status: 401 });
         }
 
         try {
+          const { handleAllAccessStripeEvent } = await import("@/lib/all-access-webhook.server");
+          const handledAllAccess = await handleAllAccessStripeEvent(
+            event,
+            env,
+            stripe,
+            getAdmin(),
+            url.origin,
+          );
+          if (handledAllAccess) return new Response("ok", { status: 200 });
+
           switch (event.type) {
             case "checkout.session.completed":
             case "checkout.session.async_payment_succeeded": {
@@ -178,16 +184,32 @@ export const Route = createFileRoute("/api/public/payments/webhook")({
               if (!isFulfillablePayment(session.payment_status)) break;
               await markBeatClaimPurchased(session.metadata?.beatClaimToken, session.id);
 
-              if (session.metadata?.source === "beat_cart" || session.metadata?.source === "beat_landing") {
-                const { fulfillBeatCheckout } = await import("@/lib/beat-checkout-fulfillment.server");
+              if (
+                session.metadata?.source === "beat_cart" ||
+                session.metadata?.source === "beat_landing"
+              ) {
+                const { fulfillBeatCheckout } =
+                  await import("@/lib/beat-checkout-fulfillment.server");
                 await fulfillBeatCheckout(session, stripe, getAdmin(), env);
+                if (session.metadata?.all_access_stem === "true" && session.metadata.userId) {
+                  const admin = getAdmin();
+                  await (admin as any)
+                    .from("purchase_licenses")
+                    .update({ user_id: session.metadata.userId })
+                    .eq("stripe_session_id", session.id);
+                  await (admin as any).from("all_access_notifications").insert({
+                    user_id: session.metadata.userId,
+                    body: "Your 50% All Access STEM upgrade is ready in your purchase delivery email.",
+                  });
+                }
                 break;
               }
 
               if (session.mode === "subscription" && session.subscription) {
-                const subId = typeof session.subscription === "string"
-                  ? session.subscription
-                  : session.subscription.id;
+                const subId =
+                  typeof session.subscription === "string"
+                    ? session.subscription
+                    : session.subscription.id;
                 const sub = await stripe.subscriptions.retrieve(subId);
 
                 // If checkout had a logged-in user → wire metadata + apply tier
@@ -202,7 +224,8 @@ export const Route = createFileRoute("/api/public/payments/webhook")({
                   await applySubscription(env, sub);
                 } else {
                   // Guest checkout → issue an invite + email claim link
-                  const customerId = typeof sub.customer === "string" ? sub.customer : sub.customer.id;
+                  const customerId =
+                    typeof sub.customer === "string" ? sub.customer : sub.customer.id;
                   const customer = await stripe.customers.retrieve(customerId);
                   const email = !customer.deleted ? customer.email : null;
                   const item = sub.items.data[0];
@@ -249,7 +272,6 @@ export const Route = createFileRoute("/api/public/payments/webhook")({
           console.error("[webhook] handler error", err);
           return new Response("Retry fulfillment", { status: 500 });
         }
-
 
         return new Response("ok", { status: 200 });
       },

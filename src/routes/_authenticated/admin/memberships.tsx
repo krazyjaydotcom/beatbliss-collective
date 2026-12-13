@@ -17,7 +17,7 @@ function MembershipsAdminLayout() {
       <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold">All Access</p>
       <h1 className="mt-2 text-3xl font-black tracking-tight">Memberships</h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        Manage the isolated preview experience in focused views.
+        Manage verified members, private questions, voting, eligibility, and activation.
       </p>
       <nav
         aria-label="Membership admin views"

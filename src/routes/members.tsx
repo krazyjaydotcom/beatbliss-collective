@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowLeft,
   ArrowRight,
@@ -15,13 +15,14 @@ import { MemberAsk } from "@/components/all-access/member-ask";
 import { MemberDownloads } from "@/components/all-access/member-downloads";
 import { MemberVote } from "@/components/all-access/member-vote";
 import { useAllAccessOffer } from "@/components/all-access/offer-sheet";
-import { getAccessPlan, monthlyQuestionAvailable, pollSchedule } from "@/lib/all-access";
-import { useAllAccessDemo } from "@/lib/all-access-demo";
+import { monthlyQuestionAvailable, pollSchedule } from "@/lib/all-access";
+import { useAllAccess } from "@/lib/all-access-provider";
+import { useAuth } from "@/hooks/use-auth";
 import { listStoreBeats } from "@/lib/store.functions";
 
-const TITLE = "My Access — KRAZYJAY ALL ACCESS Demo";
+const TITLE = "My Access — KRAZYJAY ALL ACCESS";
 const DESCRIPTION =
-  "Open your demo downloads, monthly question, member vote, and membership account from one focused hub.";
+  "Open your member downloads, monthly question, member vote, and All Access billing account.";
 
 export const Route = createFileRoute("/members")({
   loader: () => listStoreBeats(),
@@ -45,25 +46,48 @@ type MemberTask = "downloads" | "ask" | "vote" | "account";
 
 function MembersHubPage() {
   const { beats } = Route.useLoaderData();
-  const { state, demoNow, pollPhase } = useAllAccessDemo();
+  const { user, loading: authLoading } = useAuth();
+  const { state, now, pollPhase, hydrated, error } = useAllAccess();
   const { openOffer } = useAllAccessOffer();
   const [task, setTask] = useState<MemberTask | null>(null);
 
-  if (!demoNow) {
+  if (!authLoading && !user) {
     return (
       <AllAccessShell current="members">
-        <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-          Loading your local demo…
+        <div className="mx-auto flex min-h-full max-w-lg items-center px-4 py-10">
+          <section className="w-full rounded-2xl border border-gold/25 bg-card p-6 text-center">
+            <Crown className="mx-auto h-8 w-8 text-gold" />
+            <h1 className="mt-4 text-2xl font-black">Log in to My Access</h1>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              Your paid library, private questions, votes, and billing details belong to your
+              account.
+            </p>
+            <Link
+              to="/login"
+              search={{ redirect: "/members" }}
+              className="mt-5 inline-flex h-11 items-center rounded-xl bg-gold px-5 text-sm font-bold text-gold-foreground"
+            >
+              Log in
+            </Link>
+          </section>
         </div>
       </AllAccessShell>
     );
   }
+  if (!hydrated || !now)
+    return (
+      <AllAccessShell current="members">
+        <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+          Loading your membership…
+        </div>
+      </AllAccessShell>
+    );
 
   const questionAvailable = monthlyQuestionAvailable(
     state.questions.filter((item) => !item.creditRestored).map((item) => item.period),
-    demoNow,
+    now,
   );
-  const schedule = pollSchedule(demoNow);
+  const schedule = pollSchedule(now);
   const tiles = [
     {
       id: "downloads" as const,
@@ -87,13 +111,18 @@ function MembersHubPage() {
       id: "account" as const,
       icon: UserRound,
       title: "My Account",
-      detail: `${getAccessPlan(state.member.planId).name} · ${state.member.status}`,
+      detail: `Locked Annual · ${state.member.status}`,
     },
   ];
 
   return (
     <AllAccessShell current="members">
       <div className="mx-auto max-w-5xl px-4 pb-16 pt-6 sm:px-6 sm:pt-9">
+        {error ? (
+          <p className="mb-4 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+            {error}
+          </p>
+        ) : null}
         {task ? (
           <>
             <button
@@ -128,8 +157,8 @@ function MembersHubPage() {
                   Unlimited eligible beats · Ask Jay monthly · Vote
                 </p>
                 <p className="mt-3 text-sm">
-                  <span className="text-muted-foreground line-through">$500 standard</span>{" "}
-                  <strong className="ml-2 text-gold">$150/year locked</strong>
+                  <span className="text-muted-foreground line-through">$500 standard</span>
+                  <strong className="ml-2 text-gold">$97/year locked</strong>
                 </p>
                 <button
                   type="button"

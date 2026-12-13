@@ -7,7 +7,8 @@ import {
   MembershipAdminSettings,
   MembershipAdminVoting,
   type MembershipAdminView,
-} from "@/components/all-access/membership-admin";
+} from "@/components/all-access/membership-demo-admin";
+import { AllAccessDemoProvider } from "@/lib/all-access-demo";
 import { listStoreBeats } from "@/lib/store.functions";
 import { cn } from "@/lib/utils";
 
@@ -44,40 +45,42 @@ function AllAccessAdminPreview() {
   const { beats } = Route.useLoaderData();
   const [view, setView] = useState<MembershipAdminView>("members");
   return (
-    <AllAccessShell current="admin">
-      <div className="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-6 sm:pt-9">
-        <h1 className="text-3xl font-black tracking-tight sm:text-4xl">Memberships</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Members, questions, voting, and settings.
-        </p>
-        <nav
-          aria-label="Demo membership views"
-          className="mt-5 grid grid-cols-2 gap-2 rounded-2xl border border-border bg-card p-2 sm:flex"
-        >
-          {views.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              aria-pressed={view === item.id}
-              onClick={() => setView(item.id)}
-              className={cn(
-                "min-h-11 rounded-xl px-4 text-sm font-semibold",
-                view === item.id
-                  ? "bg-gold text-gold-foreground"
-                  : "text-muted-foreground hover:bg-secondary",
-              )}
-            >
-              {item.label}
-            </button>
-          ))}
-        </nav>
-        <div className="mt-5">
-          {view === "members" ? <MembershipAdminMembers /> : null}
-          {view === "questions" ? <MembershipAdminQuestions /> : null}
-          {view === "voting" ? <MembershipAdminVoting /> : null}
-          {view === "settings" ? <MembershipAdminSettings beats={beats} /> : null}
+    <AllAccessDemoProvider>
+      <AllAccessShell current="admin">
+        <div className="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-6 sm:pt-9">
+          <h1 className="text-3xl font-black tracking-tight sm:text-4xl">Memberships</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Members, questions, voting, and settings.
+          </p>
+          <nav
+            aria-label="Demo membership views"
+            className="mt-5 grid grid-cols-2 gap-2 rounded-2xl border border-border bg-card p-2 sm:flex"
+          >
+            {views.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={view === item.id}
+                onClick={() => setView(item.id)}
+                className={cn(
+                  "min-h-11 rounded-xl px-4 text-sm font-semibold",
+                  view === item.id
+                    ? "bg-gold text-gold-foreground"
+                    : "text-muted-foreground hover:bg-secondary",
+                )}
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
+          <div className="mt-5">
+            {view === "members" ? <MembershipAdminMembers /> : null}
+            {view === "questions" ? <MembershipAdminQuestions /> : null}
+            {view === "voting" ? <MembershipAdminVoting /> : null}
+            {view === "settings" ? <MembershipAdminSettings beats={beats} /> : null}
+          </div>
         </div>
-      </div>
-    </AllAccessShell>
+      </AllAccessShell>
+    </AllAccessDemoProvider>
   );
 }

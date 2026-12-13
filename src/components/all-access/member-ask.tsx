@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ExternalLink, MessageCircleQuestion, Send } from "lucide-react";
 import { toast } from "sonner";
 import { easternMonthKey, monthlyQuestionAvailable, nextMonthlyResetLabel } from "@/lib/all-access";
-import { useAllAccessDemo } from "@/lib/all-access-demo";
+import { useAllAccess, type MemberReply } from "@/lib/all-access-provider";
 import { cn } from "@/lib/utils";
 
 const categories = [
@@ -13,20 +13,49 @@ const categories = [
   "Studio & production",
 ];
 
+function VoiceReply({ reply }: { reply: MemberReply }) {
+  const { loadVoiceReply } = useAllAccess();
+  const [url, setUrl] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  if (url) return <audio controls autoPlay preload="none" src={url} className="mt-2 h-9 w-full" />;
+  return (
+    <button
+      type="button"
+      disabled={loading}
+      onClick={async () => {
+        setLoading(true);
+        try {
+          setUrl(await loadVoiceReply(reply.id));
+        } catch (error) {
+          toast.error(error instanceof Error ? error.message : "Voice reply could not be loaded");
+        } finally {
+          setLoading(false);
+        }
+      }}
+      className="mt-2 min-h-8 rounded-lg border border-gold/30 px-3 text-[11px] font-semibold text-gold"
+    >
+      {loading ? "Opening private audio…" : "Play private voice reply"}
+    </button>
+  );
+}
+
 export function MemberAsk() {
-  const { state, activeBenefits, demoNow, askDemoQuestion } = useAllAccessDemo();
+  const { state, activeBenefits, now, askQuestion } = useAllAccess();
   const [category, setCategory] = useState(categories[0]!);
   const [question, setQuestion] = useState("");
   const [musicLink, setMusicLink] = useState("");
-  const now = demoNow ?? new Date(0);
+  const [busy, setBusy] = useState(false);
+  const current = now ?? new Date();
   const usedPeriods = state.questions
     .filter((item) => !item.creditRestored)
     .map((item) => item.period);
-  const questionAvailable = monthlyQuestionAvailable(usedPeriods, now);
+  const questionAvailable = monthlyQuestionAvailable(usedPeriods, current);
 
-  const submitQuestion = (event: React.FormEvent) => {
+  const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    const result = askDemoQuestion({ category, body: question, musicLink });
+    setBusy(true);
+    const result = await askQuestion({ category, body: question, musicLink });
+    setBusy(false);
     if (result.ok) {
       setQuestion("");
       setMusicLink("");
@@ -59,11 +88,11 @@ export function MemberAsk() {
         )}
       >
         {questionAvailable
-          ? "This month’s demo question is available."
+          ? "This month’s question is available."
           : "This month’s question credit is used."}{" "}
-        Reset: {nextMonthlyResetLabel(now)}.
+        Reset: {nextMonthlyResetLabel(current)}.
       </div>
-      <form onSubmit={submitQuestion} className="mt-4 space-y-3">
+      <form onSubmit={submit} className="mt-4 space-y-3">
         <label className="block text-xs font-semibold">
           Category
           <select
@@ -102,17 +131,17 @@ export function MemberAsk() {
         </label>
         <button
           type="submit"
-          disabled={!activeBenefits || !questionAvailable}
+          disabled={busy || !activeBenefits || !questionAvailable}
           className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gold text-sm font-bold text-gold-foreground disabled:cursor-not-allowed disabled:opacity-45"
         >
-          <Send className="h-4 w-4" /> Add to private demo inbox
+          <Send className="h-4 w-4" /> {busy ? "Sending privately…" : "Send private question"}
         </button>
       </form>
       <div className="mt-6 border-t border-border pt-5">
         <h2 className="text-sm font-semibold">Question &amp; response history</h2>
         {state.questions.length === 0 ? (
           <p className="mt-3 text-xs leading-5 text-muted-foreground">
-            No demo questions yet. Replies remain visible here after membership expiry.
+            No questions yet. Replies remain visible here after membership expiry.
           </p>
         ) : (
           <ol className="mt-3 space-y-3">
@@ -152,21 +181,12 @@ export function MemberAsk() {
                             {reply.body}
                           </p>
                         ) : null}
-                        {reply.audioDataUrl ? (
-                          <audio
-                            controls
-                            preload="none"
-                            src={reply.audioDataUrl}
-                            className="mt-2 h-9 w-full"
-                          />
-                        ) : null}
+                        {reply.kind === "voice" ? <VoiceReply reply={reply} /> : null}
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <p className="mt-2 text-xs italic text-muted-foreground">
-                    Awaiting a demo admin reply.
-                  </p>
+                  <p className="mt-2 text-xs italic text-muted-foreground">Awaiting Jay’s reply.</p>
                 )}
               </li>
             ))}

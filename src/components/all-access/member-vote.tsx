@@ -1,32 +1,23 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Check, Vote } from "lucide-react";
 import { toast } from "sonner";
 import { ALL_ACCESS_POLL_STYLES, pollSchedule } from "@/lib/all-access";
-import { useAllAccessDemo } from "@/lib/all-access-demo";
+import { useAllAccess } from "@/lib/all-access-provider";
 import { cn } from "@/lib/utils";
 
 export function MemberVote() {
-  const { state, activeBenefits, demoNow, pollPhase, submitDemoBallot } = useAllAccessDemo();
+  const { state, activeBenefits, now, pollPhase, pollResults, submitBallot } = useAllAccess();
   const [selectedStyles, setSelectedStyles] = useState<string[]>([]);
   const [suggestion, setSuggestion] = useState("");
-  const schedule = pollSchedule(demoNow ?? new Date(0));
+  const [busy, setBusy] = useState(false);
+  const schedule = pollSchedule(now ?? new Date());
   const currentBallot = state.ballots.find((ballot) => ballot.period === schedule.ballotPeriod);
-  const totals = useMemo(
-    () =>
-      Object.fromEntries(
-        ALL_ACCESS_POLL_STYLES.map((style) => [
-          style,
-          state.ballots.filter(
-            (ballot) => ballot.period === schedule.ballotPeriod && ballot.styles.includes(style),
-          ).length,
-        ]),
-      ),
-    [state.ballots, schedule.ballotPeriod],
-  );
 
-  const submitBallot = (event: React.FormEvent) => {
+  const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    const result = submitDemoBallot(selectedStyles, suggestion);
+    setBusy(true);
+    const result = await submitBallot(selectedStyles, suggestion);
+    setBusy(false);
     if (result.ok) {
       setSelectedStyles([]);
       setSuggestion("");
@@ -57,7 +48,7 @@ export function MemberVote() {
       {currentBallot ? (
         <div className="mt-4 rounded-xl border border-border bg-secondary/50 p-3 text-sm">
           <p className="flex items-center gap-2 font-semibold text-gold">
-            <Check className="h-4 w-4" /> Demo ballot submitted
+            <Check className="h-4 w-4" /> Ballot submitted
           </p>
           <p className="mt-1 text-muted-foreground">{currentBallot.styles.join(" · ")}</p>
           {currentBallot.suggestion ? (
@@ -67,8 +58,10 @@ export function MemberVote() {
           ) : null}
         </div>
       ) : null}
-      <form onSubmit={submitBallot} className="mt-4">
-        <fieldset disabled={!activeBenefits || pollPhase !== "open" || Boolean(currentBallot)}>
+      <form onSubmit={submit} className="mt-4">
+        <fieldset
+          disabled={busy || !activeBenefits || pollPhase !== "open" || Boolean(currentBallot)}
+        >
           <legend className="text-xs font-semibold">Styles for next month</legend>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
             {ALL_ACCESS_POLL_STYLES.map((style) => {
@@ -115,13 +108,13 @@ export function MemberVote() {
             type="submit"
             className="mt-3 inline-flex h-11 w-full items-center justify-center rounded-xl bg-gold text-sm font-bold text-gold-foreground disabled:opacity-45"
           >
-            Submit one demo ballot
+            {busy ? "Recording ballot…" : "Submit one ballot"}
           </button>
         </fieldset>
       </form>
       {pollPhase === "results" ? (
         <div className="mt-5 border-t border-border pt-4">
-          <h2 className="text-sm font-semibold">Demo totals</h2>
+          <h2 className="text-sm font-semibold">Verified member totals</h2>
           <ul className="mt-2 space-y-2">
             {ALL_ACCESS_POLL_STYLES.map((style) => (
               <li
@@ -129,13 +122,12 @@ export function MemberVote() {
                 className="flex items-center justify-between rounded-lg bg-secondary/50 px-3 py-2 text-xs"
               >
                 <span>{style}</span>
-                <strong className="tabular-nums text-gold">{totals[style]} votes</strong>
+                <strong className="tabular-nums text-gold">
+                  {pollResults.find((row) => row.style === style)?.votes ?? 0} votes
+                </strong>
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-[11px] text-muted-foreground">
-            Totals reflect only ballots in this browser demo.
-          </p>
         </div>
       ) : null}
     </section>

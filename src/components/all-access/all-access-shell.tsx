@@ -38,7 +38,7 @@ export function AllAccessShell({
           <Link to="/" aria-label="MYBEATCATALOG home" className="mr-auto shrink-0">
             <KrazyLogo className="text-base sm:text-lg" />
           </Link>
-          <DemoBadge />
+          {current === "admin" ? <DemoBadge /> : null}
           <Link
             to="/"
             className="hidden min-h-10 items-center rounded-full border border-border px-4 text-xs font-semibold text-muted-foreground hover:text-foreground sm:inline-flex"

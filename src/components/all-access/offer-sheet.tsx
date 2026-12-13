@@ -1,7 +1,9 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, Check, Crown, FileMusic, MessageCircleQuestion, Vote } from "lucide-react";
-import { toast } from "sonner";
 import {
   Sheet,
   SheetContent,
@@ -9,15 +11,17 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { formatAccessMoney, getAccessPlan, type AccessPlanId } from "@/lib/all-access";
-import { useAllAccessDemo } from "@/lib/all-access-demo";
-import { cn } from "@/lib/utils";
+import { useAuth } from "@/hooks/use-auth";
+import { getStripe, getStripeEnvironment } from "@/lib/stripe";
+import {
+  createAllAccessCheckout,
+  createMemberAllAccessCheckout,
+  getAllAccessCheckoutOptions,
+} from "@/lib/all-access-payments.functions";
+import { useAllAccess } from "@/lib/all-access-provider";
 
-type OfferStep = "offer" | "confirm" | "complete";
 type AllAccessOfferValue = { openOffer: () => void };
-
 const AllAccessOfferContext = createContext<AllAccessOfferValue | null>(null);
-
 const benefits = [
   { icon: FileMusic, text: "Unlimited eligible beats with WAV+MP3 licenses." },
   { icon: MessageCircleQuestion, text: "Ask Jay one private career question monthly." },
@@ -31,56 +35,59 @@ export function useAllAccessOffer() {
 }
 
 export function AllAccessOfferProvider({ children }: { children: ReactNode }) {
-  const { state, completeDemoCheckout } = useAllAccessDemo();
+  const { user } = useAuth();
+  const { activeBenefits } = useAllAccess();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const [step, setStep] = useState<OfferStep>("offer");
-  const [planId, setPlanId] = useState<AccessPlanId>("locked");
-  const [name, setName] = useState(state.member.name);
-  const [email, setEmail] = useState(state.member.email);
-  const [accepted, setAccepted] = useState(false);
-  const wasOpen = useRef(false);
-  const plan = getAccessPlan(planId);
+  const [billingKind, setBillingKind] = useState<"card_subscription" | "one_time" | null>(null);
+  const [guestEmail, setGuestEmail] = useState("");
+  const environment = getStripeEnvironment();
+  const getOptions = useServerFn(getAllAccessCheckoutOptions);
+  const createGuest = useServerFn(createAllAccessCheckout);
+  const createMember = useServerFn(createMemberAllAccessCheckout);
+  const optionsQuery = useQuery({
+    queryKey: ["all-access", "checkout-options", environment],
+    queryFn: () => getOptions({ data: { environment } }),
+    enabled: open,
+    retry: false,
+  });
 
-  useEffect(() => {
-    if (open && !wasOpen.current) {
-      setStep("offer");
-      setPlanId("locked");
-      setName(state.member.name);
-      setEmail(state.member.email);
-      setAccepted(false);
-    }
-    wasOpen.current = open;
-  }, [open, state.member.name, state.member.email]);
-
-  const openOffer = () => setOpen(true);
-
-  const submit = (event: React.FormEvent) => {
-    event.preventDefault();
-    if (name.trim().length < 2 || !/^\S+@\S+\.\S+$/.test(email.trim()) || !accepted) {
-      toast.error("Enter your name and email, then accept the demo terms.");
-      return;
-    }
-    completeDemoCheckout({ planId, name, email });
-    setStep("complete");
+  const openOffer = () => {
+    setBillingKind(null);
+    setOpen(true);
   };
+  const fetchClientSecret = useCallback(async () => {
+    if (!billingKind) throw new Error("Choose a billing option first.");
+    const input = { billingKind, returnUrl: `${window.location.origin}/access`, environment };
+    const result = user
+      ? await createMember({ data: input })
+      : await createGuest({ data: { ...input, email: guestEmail.trim().toLowerCase() } });
+    if ("error" in result) throw new Error(result.error);
+    return result.clientSecret;
+  }, [billingKind, environment, user, createGuest, createMember]);
 
   return (
     <AllAccessOfferContext.Provider value={{ openOffer }}>
       {children}
-      <Sheet open={open} onOpenChange={setOpen}>
+      <Sheet
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (!next) setBillingKind(null);
+        }}
+      >
         <SheetContent
           side="bottom"
-          className="mobile-keyboard-safe max-h-[92dvh] overflow-y-auto rounded-t-3xl border-gold/25 bg-card p-0 pb-[env(safe-area-inset-bottom)]"
+          className="mobile-keyboard-safe max-h-[94dvh] overflow-y-auto rounded-t-3xl border-gold/25 bg-card p-0 pb-[env(safe-area-inset-bottom)]"
         >
           <div className="mx-auto w-full max-w-xl p-5 sm:p-7">
-            {step === "confirm" ? (
+            {billingKind ? (
               <button
                 type="button"
-                onClick={() => setStep("offer")}
+                onClick={() => setBillingKind(null)}
                 className="mb-4 inline-flex min-h-10 items-center gap-2 rounded-lg text-xs font-semibold text-muted-foreground hover:text-foreground"
               >
-                <ArrowLeft className="h-4 w-4" /> Back to membership
+                <ArrowLeft className="h-4 w-4" /> Back to billing options
               </button>
             ) : null}
             <SheetHeader>
@@ -88,15 +95,18 @@ export function AllAccessOfferProvider({ children }: { children: ReactNode }) {
                 <Crown className="h-5 w-5" />
               </div>
               <SheetTitle className="pr-8 text-2xl font-black tracking-tight">
-                {step === "complete" ? "Your demo membership is active" : "Get All Access"}
+                {billingKind ? "Complete with Stripe" : "Get All Access"}
               </SheetTitle>
               <SheetDescription className="text-left leading-6">
-                Interactive preview only. No charge, real membership, files, licenses, or emails are
-                created.
+                {billingKind === "one_time"
+                  ? "One $97 annual payment. Stripe shows only available payment methods and any provider terms. Manual renewal is required."
+                  : billingKind
+                    ? "$97 annual card membership. Stripe manages your yearly renewal."
+                    : "Unlimited eligible beats · Ask Jay monthly · Vote"}
               </SheetDescription>
             </SheetHeader>
 
-            {step === "offer" ? (
+            {!billingKind ? (
               <div className="mt-5">
                 <ul className="space-y-3">
                   {benefits.map((benefit) => (
@@ -108,7 +118,6 @@ export function AllAccessOfferProvider({ children }: { children: ReactNode }) {
                     </li>
                   ))}
                 </ul>
-
                 <div className="mt-6 rounded-2xl border border-gold/25 bg-gold/[0.06] p-4">
                   <div className="flex items-end justify-between gap-4">
                     <div>
@@ -120,150 +129,110 @@ export function AllAccessOfferProvider({ children }: { children: ReactNode }) {
                       </p>
                     </div>
                     <p className="text-right">
-                      <span className="block text-3xl font-black tabular-nums">$150</span>
+                      <span className="block text-3xl font-black tabular-nums">$97</span>
                       <span className="text-xs text-muted-foreground">/year</span>
                     </p>
                   </div>
                   <p className="mt-3 text-xs leading-5 text-muted-foreground">
-                    Renew at $150/year while continuously active. Cancel anytime; access continues
-                    through the paid term.
+                    Initial term and renewals are $97 while continuously active. Cancel card renewal
+                    anytime; access continues through the paid year.
                   </p>
                 </div>
-
-                <details className="mt-4 rounded-xl border border-border bg-background/50 p-3">
-                  <summary className="cursor-pointer text-sm font-semibold text-gold">
-                    Payment plans
-                  </summary>
-                  <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                    Optional first-year installments. Both renew at $150/year on the first
-                    anniversary.
+                {activeBenefits ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpen(false);
+                      void navigate({ to: "/members" });
+                    }}
+                    className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-gold px-5 text-sm font-bold text-gold-foreground"
+                  >
+                    <Check className="h-4 w-4" /> Open My Access
+                  </button>
+                ) : optionsQuery.isLoading ? (
+                  <p className="mt-5 text-center text-sm text-muted-foreground">
+                    Checking secure checkout availability…
                   </p>
-                  <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                    {(["installments_3", "installments_6"] as const).map((id) => {
-                      const option = getAccessPlan(id);
-                      const selected = planId === id;
-                      return (
-                        <button
-                          key={id}
-                          type="button"
-                          aria-pressed={selected}
-                          onClick={() => setPlanId(id)}
-                          className={cn(
-                            "rounded-xl border p-3 text-left",
-                            selected ? "border-gold bg-gold/[0.07]" : "border-border",
-                          )}
-                        >
-                          <span className="flex items-center justify-between gap-2 text-sm font-bold">
-                            {option.name}
-                            {selected ? <Check className="h-4 w-4 text-gold" /> : null}
-                          </span>
-                          <span className="mt-1 block text-xs text-muted-foreground">
-                            {option.summary}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                  {planId !== "locked" ? (
+                ) : !optionsQuery.data?.enabled ? (
+                  <p className="mt-5 rounded-xl border border-border bg-secondary/50 p-4 text-center text-sm text-muted-foreground">
+                    All Access checkout is not open yet.
+                  </p>
+                ) : (
+                  <div className="mt-5 space-y-3">
+                    {!user ? (
+                      <label className="block text-left text-xs font-semibold">
+                        Email for your purchase and account link
+                        <input
+                          required
+                          type="email"
+                          autoComplete="email"
+                          value={guestEmail}
+                          onChange={(event) => setGuestEmail(event.target.value)}
+                          placeholder="you@example.com"
+                          className="mt-1.5 h-11 w-full rounded-xl border border-input bg-background px-3 text-sm font-normal"
+                        />
+                      </label>
+                    ) : null}
                     <button
                       type="button"
-                      onClick={() => setPlanId("locked")}
-                      className="mt-3 min-h-9 text-xs font-semibold text-gold underline underline-offset-4"
+                      disabled={
+                        !optionsQuery.data.cardAvailable ||
+                        (!user && !/^\S+@\S+\.\S+$/.test(guestEmail.trim()))
+                      }
+                      onClick={() => setBillingKind("card_subscription")}
+                      className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-gold px-5 text-sm font-bold text-gold-foreground hover:bg-gold/90 disabled:opacity-45"
                     >
-                      Choose $150 annual payment instead
+                      Lock in my rate — $97/year by card
                     </button>
-                  ) : null}
-                </details>
-
-                <button
-                  type="button"
-                  onClick={() => setStep("confirm")}
-                  className="mt-5 inline-flex h-12 w-full items-center justify-center rounded-xl bg-gold px-5 text-sm font-bold text-gold-foreground hover:bg-gold/90"
-                >
-                  Lock in my rate
-                </button>
-                <p className="mt-2 text-center text-[11px] text-muted-foreground">
-                  {plan.summary} {plan.renewalTerm}
-                </p>
-              </div>
-            ) : null}
-
-            {step === "confirm" ? (
-              <form onSubmit={submit} className="mt-5 space-y-4">
-                <div className="rounded-xl border border-gold/25 bg-gold/[0.06] p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="text-sm font-bold text-gold">{plan.name}</p>
-                      <p className="mt-1 text-xs leading-5 text-muted-foreground">{plan.summary}</p>
-                    </div>
-                    <p className="shrink-0 text-xl font-black tabular-nums">
-                      {formatAccessMoney(plan.totalCents)}
+                    <p className="text-center text-[11px] leading-5 text-muted-foreground">
+                      Auto-renews annually at $97 while active. Cancel anytime; access continues
+                      through the paid term.
                     </p>
+                    {optionsQuery.data.payLaterAvailable ? (
+                      <div className="border-t border-border pt-3">
+                        <button
+                          type="button"
+                          disabled={!user && !/^\S+@\S+\.\S+$/.test(guestEmail.trim())}
+                          onClick={() => setBillingKind("one_time")}
+                          className="inline-flex h-11 w-full items-center justify-center rounded-xl border border-gold/35 px-5 text-sm font-bold text-gold hover:bg-gold/10 disabled:opacity-45"
+                        >
+                          One annual payment / pay later with Stripe
+                        </button>
+                        <p className="mt-2 text-center text-[11px] leading-5 text-muted-foreground">
+                          Klarna or Afterpay appears only when Stripe and the provider offer it for
+                          your purchase. Approval and provider terms are not guaranteed. Full
+                          membership price: $97. No auto-renewal; manually renew at $97 while
+                          active.
+                        </p>
+                      </div>
+                    ) : null}
+                    {!user ? (
+                      <p className="text-center text-[11px] text-muted-foreground">
+                        New here? Stripe collects your email, then your purchase delivers a private
+                        account link.{" "}
+                        <Link
+                          to="/login"
+                          search={{ redirect: "/access" }}
+                          className="text-gold underline"
+                        >
+                          Existing members can log in first.
+                        </Link>
+                      </p>
+                    ) : null}
                   </div>
-                  <p className="mt-3 border-t border-gold/15 pt-3 text-xs leading-5 text-muted-foreground">
-                    {plan.renewalTerm}
-                  </p>
-                </div>
-                <label className="block text-sm font-medium">
-                  Name for the demo agreement
-                  <input
-                    value={name}
-                    onChange={(event) => setName(event.target.value)}
-                    autoComplete="name"
-                    maxLength={100}
-                    className="mt-1.5 h-12 w-full rounded-xl border border-input bg-background px-3 text-base outline-none focus:border-gold"
-                  />
-                </label>
-                <label className="block text-sm font-medium">
-                  Email for preview displays
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(event) => setEmail(event.target.value)}
-                    autoComplete="email"
-                    maxLength={254}
-                    className="mt-1.5 h-12 w-full rounded-xl border border-input bg-background px-3 text-base outline-none focus:border-gold"
-                  />
-                </label>
-                <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-3 text-xs leading-relaxed text-muted-foreground">
-                  <input
-                    type="checkbox"
-                    checked={accepted}
-                    onChange={(event) => setAccepted(event.target.checked)}
-                    className="mt-0.5 h-4 w-4 accent-[var(--gold)]"
-                  />
-                  <span>I understand this is a simulation with no payment or renewal.</span>
-                </label>
-                <button
-                  type="submit"
-                  className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-gold px-4 text-sm font-bold text-gold-foreground hover:bg-gold/90"
-                >
-                  <Check className="h-4 w-4" /> Confirm demo — $0 charged
-                </button>
-              </form>
-            ) : null}
-
-            {step === "complete" ? (
-              <div className="mt-6 text-center">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-gold text-gold-foreground">
-                  <Check className="h-7 w-7" />
-                </div>
-                <p className="mt-4 text-lg font-bold">Welcome, {name.trim()}.</p>
-                <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                  Your four My Access tasks are ready to explore.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOpen(false);
-                    void navigate({ to: "/members" });
-                  }}
-                  className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-xl bg-gold px-4 text-sm font-bold text-gold-foreground"
-                >
-                  Open My Access
-                </button>
+                )}
               </div>
-            ) : null}
+            ) : (
+              <div className="mt-5 min-h-96 overflow-hidden rounded-2xl border border-border bg-background">
+                <EmbeddedCheckoutProvider
+                  key={billingKind}
+                  stripe={getStripe()}
+                  options={{ fetchClientSecret }}
+                >
+                  <EmbeddedCheckout />
+                </EmbeddedCheckoutProvider>
+              </div>
+            )}
           </div>
         </SheetContent>
       </Sheet>

@@ -7,12 +7,12 @@ export const Route = createFileRoute("/_authenticated/admin/memberships/question
       { title: "Membership Questions — MYBEATCATALOG Admin" },
       {
         name: "description",
-        content: "Reply to isolated All Access demo questions and manage monthly credits.",
+        content: "Reply privately to All Access member questions and manage monthly credits.",
       },
       { property: "og:title", content: "Membership Questions — MYBEATCATALOG Admin" },
       {
         property: "og:description",
-        content: "Reply to isolated All Access demo questions and manage monthly credits.",
+        content: "Reply privately to All Access member questions and manage monthly credits.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

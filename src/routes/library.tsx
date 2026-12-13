@@ -2,11 +2,11 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { AllAccessShell } from "@/components/all-access/all-access-shell";
 import { MemberDownloads } from "@/components/all-access/member-downloads";
+import { useAuth } from "@/hooks/use-auth";
 import { listStoreBeats } from "@/lib/store.functions";
 
-const TITLE = "My Downloads — KRAZYJAY ALL ACCESS Demo";
-const DESCRIPTION =
-  "Preview eligible beat claims and a personal demo license history retained after membership expiry.";
+const TITLE = "My Downloads — KRAZYJAY ALL ACCESS";
+const DESCRIPTION = "Open eligible member beat claims and your retained Unlimited license history.";
 
 export const Route = createFileRoute("/library")({
   loader: () => listStoreBeats(),
@@ -23,11 +23,27 @@ export const Route = createFileRoute("/library")({
       { name: "robots", content: "noindex,nofollow" },
     ],
   }),
-  component: DemoLibraryPage,
+  component: LibraryPage,
 });
 
-function DemoLibraryPage() {
+function LibraryPage() {
   const { beats } = Route.useLoaderData();
+  const { user, loading } = useAuth();
+  if (!loading && !user)
+    return (
+      <AllAccessShell current="library">
+        <div className="p-8 text-center">
+          <h1 className="text-2xl font-bold">Log in to open your library</h1>
+          <Link
+            to="/login"
+            search={{ redirect: "/library" }}
+            className="mt-5 inline-flex h-11 items-center rounded-xl bg-gold px-5 text-sm font-bold text-gold-foreground"
+          >
+            Log in
+          </Link>
+        </div>
+      </AllAccessShell>
+    );
   return (
     <AllAccessShell current="library">
       <div className="mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-6 sm:pt-9">
