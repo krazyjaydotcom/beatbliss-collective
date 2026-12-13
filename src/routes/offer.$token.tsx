@@ -566,8 +566,8 @@ function OfferEmbeddedCheckout({ offer }: { offer: BeatOffer }) {
 
 function ClosedBox({ title, message }: { title: string; message: string }) {
   return (
-    <div className="mt-5 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
-      <p className="font-semibold text-amber-200">{title}</p>
+    <div className="mt-5 rounded-xl border border-primary/40 bg-primary/10 p-4 text-sm">
+      <p className="font-semibold text-foreground">{title}</p>
       <p className="mt-2 text-white/60">{message}</p>
     </div>
   );

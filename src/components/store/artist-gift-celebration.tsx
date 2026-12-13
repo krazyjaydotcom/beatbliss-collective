@@ -43,7 +43,14 @@ export function ArtistGiftCelebration({
       `}</style>
       {burst && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-          {["#f4bc55", "#a78bfa", "#fb7185", "#34d399", "#60a5fa", "#f4bc55"].map((color, i) => (
+          {[
+            "var(--primary)",
+            "var(--foreground)",
+            "var(--saved)",
+            "var(--primary)",
+            "var(--foreground)",
+            "var(--saved)",
+          ].map((color, i) => (
             <span
               key={i}
               className="gift-balloon"

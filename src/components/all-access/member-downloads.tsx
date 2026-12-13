@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js";
 import { useServerFn } from "@tanstack/react-start";
-import { BadgeCheck, Crown, FileMusic, LibraryBig, LockKeyhole, Search } from "lucide-react";
+import { BadgeCheck, Headphones, FileMusic, LibraryBig, LockKeyhole, Search } from "lucide-react";
 import { toast } from "sonner";
 import { CoverArt } from "@/components/store/cover-art";
 import {
@@ -42,7 +42,7 @@ function StemCheckout({ beat, amount }: { beat: StoreBeat; amount: number }) {
     return result.clientSecret;
   }, [beat.id, create]);
   return (
-    <div className="mt-4 min-h-96 overflow-hidden rounded-xl border border-border bg-background">
+    <div className="mt-4 min-h-116 overflow-hidden rounded-xl border border-border bg-background">
       <EmbeddedCheckoutProvider stripe={getStripe()} options={{ fetchClientSecret }}>
         <EmbeddedCheckout />
       </EmbeddedCheckoutProvider>
@@ -93,14 +93,14 @@ export function MemberDownloads({ beats }: { beats: StoreBeat[] }) {
       >
         <div className="flex items-center justify-between gap-3">
           <h2 id="license-history" className="flex items-center gap-2 text-lg font-semibold">
-            <LibraryBig className="h-5 w-5 text-gold" /> License history
+            <LibraryBig className="h-5 w-5 text-primary" /> License history
           </h2>
           <span className="text-xs tabular-nums text-muted-foreground">
             {state.claims.length} {state.claims.length === 1 ? "claim" : "claims"}
           </span>
         </div>
         {!activeBenefits && state.claims.length ? (
-          <p className="mt-3 rounded-xl border border-gold/20 bg-gold/[0.05] p-3 text-xs leading-5 text-muted-foreground">
+          <p className="mt-3 rounded-xl border border-primary/20 bg-primary/[0.05] p-3 text-xs leading-5 text-muted-foreground">
             New benefits are currently{" "}
             {state.member.status === "active" ? "ineligible" : state.member.status}. Your existing
             files and license history are retained.
@@ -108,7 +108,7 @@ export function MemberDownloads({ beats }: { beats: StoreBeat[] }) {
         ) : null}
         {state.claims.length === 0 ? (
           <div className="mt-4 rounded-xl border border-dashed border-border px-4 py-10 text-center">
-            <FileMusic className="mx-auto h-8 w-8 text-gold" />
+            <FileMusic className="mx-auto h-8 w-8 text-primary" />
             <p className="mt-3 text-sm font-semibold">No member claims yet</p>
             <p className="mx-auto mt-1 max-w-md text-xs leading-5 text-muted-foreground">
               Choose an eligible beat below. The same beat cannot be claimed twice.
@@ -116,7 +116,7 @@ export function MemberDownloads({ beats }: { beats: StoreBeat[] }) {
             {state.member.status === "none" ? (
               <Link
                 to="/access"
-                className="mt-4 inline-flex h-10 items-center rounded-lg bg-gold px-4 text-xs font-bold text-gold-foreground"
+                className="mt-4 inline-flex h-11 items-center rounded-lg bg-action px-4 text-xs font-bold text-primary-foreground"
               >
                 Get All Access
               </Link>
@@ -142,7 +142,9 @@ export function MemberDownloads({ beats }: { beats: StoreBeat[] }) {
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold">{item.beatTitle}</p>
                       <p className="mt-0.5 text-xs text-muted-foreground">{item.licenseLabel}</p>
-                      <p className="mt-1 font-mono text-[10px] text-gold">{item.agreementCode}</p>
+                      <p className="mt-1 font-mono text-[10px] text-primary">
+                        {item.agreementCode}
+                      </p>
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
@@ -152,7 +154,7 @@ export function MemberDownloads({ beats }: { beats: StoreBeat[] }) {
                     {item.downloadUrl ? (
                       <a
                         href={item.downloadUrl}
-                        className="inline-flex min-h-9 items-center rounded-lg border border-gold/30 px-3 text-xs font-semibold text-gold"
+                        className="inline-flex min-h-11 items-center rounded-lg border border-primary/30 px-3 text-xs font-semibold text-primary"
                       >
                         Files &amp; agreement
                       </a>
@@ -182,14 +184,14 @@ export function MemberDownloads({ beats }: { beats: StoreBeat[] }) {
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search beats"
-              className="h-11 w-full rounded-xl border border-input bg-card pl-9 pr-3 text-sm outline-none focus:border-gold"
+              className="h-11 w-full rounded-xl border border-input bg-card pl-9 pr-3 text-sm outline-hidden focus:border-primary"
             />
           </label>
         </div>
         {!activeBenefits ? (
           <div className="mt-4 flex items-center gap-2 rounded-xl border border-border bg-card p-3 text-xs text-muted-foreground">
-            <LockKeyhole className="h-4 w-4 shrink-0 text-gold" /> An active eligible membership is
-            required for new claims and STEM upgrades.
+            <LockKeyhole className="h-4 w-4 shrink-0 text-primary" /> An active eligible membership
+            is required for new claims and STEM upgrades.
           </div>
         ) : null}
         <ul className="mt-4 grid gap-3 md:grid-cols-2">
@@ -206,12 +208,12 @@ export function MemberDownloads({ beats }: { beats: StoreBeat[] }) {
                 <div className="flex min-w-0 flex-1 flex-col">
                   <div className="flex flex-wrap gap-1.5">
                     {requested ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-gold px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-gold-foreground">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-action px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-primary-foreground">
                         <BadgeCheck className="h-3 w-3" /> Member-requested release
                       </span>
                     ) : null}
                     {isRecentRelease(beat) ? (
-                      <span className="rounded-full border border-gold/30 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-gold">
+                      <span className="rounded-full border border-primary/30 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-primary">
                         New release
                       </span>
                     ) : null}
@@ -230,10 +232,10 @@ export function MemberDownloads({ beats }: { beats: StoreBeat[] }) {
                       disabled={Boolean(existing) || !activeBenefits || claiming === beat.id}
                       onClick={() => void claim(beat)}
                       className={cn(
-                        "inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg text-xs font-bold disabled:cursor-not-allowed",
+                        "inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg text-xs font-bold disabled:cursor-not-allowed",
                         existing
                           ? "bg-secondary text-muted-foreground"
-                          : "bg-gold text-gold-foreground disabled:opacity-45",
+                          : "bg-action text-primary-foreground disabled:opacity-45",
                       )}
                     >
                       {existing ? (
@@ -242,7 +244,7 @@ export function MemberDownloads({ beats }: { beats: StoreBeat[] }) {
                         </>
                       ) : (
                         <>
-                          <Crown className="h-3.5 w-3.5" />{" "}
+                          <Headphones className="h-3.5 w-3.5" />{" "}
                           {claiming === beat.id ? "Claiming securely…" : "Claim Unlimited license"}
                         </>
                       )}
@@ -252,7 +254,7 @@ export function MemberDownloads({ beats }: { beats: StoreBeat[] }) {
                         type="button"
                         disabled={!activeBenefits}
                         onClick={() => setUpgrade({ beat, amount: upgradePrice })}
-                        className="min-h-8 w-full rounded-lg border border-gold/30 text-[11px] font-semibold text-gold disabled:opacity-45"
+                        className="min-h-11 w-full rounded-lg border border-primary/30 text-[11px] font-semibold text-primary disabled:opacity-45"
                       >
                         50% STEM upgrade · ${(upgradePrice / 100).toFixed(2)}{" "}
                         <span className="text-muted-foreground line-through">
@@ -278,7 +280,7 @@ export function MemberDownloads({ beats }: { beats: StoreBeat[] }) {
           if (!open) setUpgrade(null);
         }}
       >
-        <DialogContent className="mobile-keyboard-safe max-h-[92dvh] overflow-y-auto border-gold/25 bg-card sm:max-w-2xl">
+        <DialogContent className="mobile-keyboard-safe max-h-[92dvh] overflow-y-auto border-primary/25 bg-card sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>All Access STEM upgrade</DialogTitle>
             <DialogDescription>

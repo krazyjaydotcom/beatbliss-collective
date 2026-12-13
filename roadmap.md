@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Unify artist-facing palette and polish member login, offers, and empty states in preview only
+- [x] Verify desktop/mobile and isolated active-member fixture UI without payments, emails or activation
+
 - [x] Simplify All Access catalog banner and shared accessible offer sheet
 - [x] Replace member hub with four focused My Access tasks and streamlined navigation
 - [x] Add protected Memberships admin views while retaining the separate isolated demo admin

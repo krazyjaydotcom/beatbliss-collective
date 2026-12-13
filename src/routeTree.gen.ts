@@ -42,6 +42,7 @@ import { Route as BSlugRouteImport } from './routes/b.$slug'
 import { Route as BeatLandingSlugRouteImport } from './routes/beat-landing.$slug'
 import { Route as BeatsSlugRouteImport } from './routes/beats.$slug'
 import { Route as BuyBeatIdRouteImport } from './routes/buy.$beatId'
+import { Route as CheckoutIndexRouteImport } from './routes/checkout/index'
 import { Route as CheckoutReturnRouteImport } from './routes/checkout.return'
 import { Route as ClaimTokenRouteImport } from './routes/claim.$token'
 import { Route as DCodeRouteImport } from './routes/d.$code'
@@ -269,6 +270,11 @@ const BuyBeatIdRoute = BuyBeatIdRouteImport.update({
   id: '/buy/$beatId',
   path: '/buy/$beatId',
   getParentRoute: () => rootRouteImport,
+} as any)
+const CheckoutIndexRoute = CheckoutIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => CheckoutRoute,
 } as any)
 const CheckoutReturnRoute = CheckoutReturnRouteImport.update({
   id: '/return',
@@ -655,6 +661,7 @@ export interface FileRoutesByFullPath {
   '/tags/$slug': typeof TagsSlugRoute
   '/yt/$slug': typeof YtSlugRoute
   '/access/': typeof AccessIndexRoute
+  '/checkout/': typeof CheckoutIndexRoute
   '/admin/access': typeof AuthenticatedAdminAccessRoute
   '/admin/access-applications': typeof AuthenticatedAdminAccessApplicationsRoute
   '/admin/access-questions': typeof AuthenticatedAdminAccessQuestionsRoute
@@ -709,7 +716,6 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$slug': typeof SlugRoute
   '/beat-claim': typeof BeatClaimRoute
-  '/checkout': typeof CheckoutRouteWithChildren
   '/forgot-password': typeof ForgotPasswordRoute
   '/library': typeof LibraryRoute
   '/licenses': typeof LicensesRoute
@@ -748,6 +754,7 @@ export interface FileRoutesByTo {
   '/tags/$slug': typeof TagsSlugRoute
   '/yt/$slug': typeof YtSlugRoute
   '/access': typeof AccessIndexRoute
+  '/checkout': typeof CheckoutIndexRoute
   '/admin/access': typeof AuthenticatedAdminAccessRoute
   '/admin/access-applications': typeof AuthenticatedAdminAccessApplicationsRoute
   '/admin/access-questions': typeof AuthenticatedAdminAccessQuestionsRoute
@@ -844,6 +851,7 @@ export interface FileRoutesById {
   '/tags/$slug': typeof TagsSlugRoute
   '/yt/$slug': typeof YtSlugRoute
   '/access/': typeof AccessIndexRoute
+  '/checkout/': typeof CheckoutIndexRoute
   '/_authenticated/admin/access': typeof AuthenticatedAdminAccessRoute
   '/_authenticated/admin/access-applications': typeof AuthenticatedAdminAccessApplicationsRoute
   '/_authenticated/admin/access-questions': typeof AuthenticatedAdminAccessQuestionsRoute
@@ -941,6 +949,7 @@ export interface FileRouteTypes {
     | '/tags/$slug'
     | '/yt/$slug'
     | '/access/'
+    | '/checkout/'
     | '/admin/access'
     | '/admin/access-applications'
     | '/admin/access-questions'
@@ -995,7 +1004,6 @@ export interface FileRouteTypes {
     | '/'
     | '/$slug'
     | '/beat-claim'
-    | '/checkout'
     | '/forgot-password'
     | '/library'
     | '/licenses'
@@ -1034,6 +1042,7 @@ export interface FileRouteTypes {
     | '/tags/$slug'
     | '/yt/$slug'
     | '/access'
+    | '/checkout'
     | '/admin/access'
     | '/admin/access-applications'
     | '/admin/access-questions'
@@ -1129,6 +1138,7 @@ export interface FileRouteTypes {
     | '/tags/$slug'
     | '/yt/$slug'
     | '/access/'
+    | '/checkout/'
     | '/_authenticated/admin/access'
     | '/_authenticated/admin/access-applications'
     | '/_authenticated/admin/access-questions'
@@ -1455,6 +1465,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/buy/$beatId'
       preLoaderRoute: typeof BuyBeatIdRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/checkout/': {
+      id: '/checkout/'
+      path: '/'
+      fullPath: '/checkout/'
+      preLoaderRoute: typeof CheckoutIndexRouteImport
+      parentRoute: typeof CheckoutRoute
     }
     '/checkout/return': {
       id: '/checkout/return'
@@ -2039,10 +2056,12 @@ const AccessRouteWithChildren =
 
 interface CheckoutRouteChildren {
   CheckoutReturnRoute: typeof CheckoutReturnRoute
+  CheckoutIndexRoute: typeof CheckoutIndexRoute
 }
 
 const CheckoutRouteChildren: CheckoutRouteChildren = {
   CheckoutReturnRoute: CheckoutReturnRoute,
+  CheckoutIndexRoute: CheckoutIndexRoute,
 }
 
 const CheckoutRouteWithChildren = CheckoutRoute._addFileChildren(

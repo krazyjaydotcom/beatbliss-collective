@@ -31,7 +31,7 @@ export function MemberVote() {
       className="mx-auto max-w-3xl rounded-2xl border border-border bg-card p-4 sm:p-6"
     >
       <div className="flex items-start gap-3">
-        <Vote className="mt-1 h-6 w-6 shrink-0 text-gold" />
+        <Vote className="mt-1 h-6 w-6 shrink-0 text-primary" />
         <div>
           <h1 id="voting-heading" className="text-2xl font-black tracking-tight sm:text-3xl">
             Vote
@@ -41,13 +41,13 @@ export function MemberVote() {
           </p>
         </div>
       </div>
-      <div className="mt-5 rounded-xl border border-gold/20 bg-gold/[0.05] p-3 text-xs leading-5 text-muted-foreground">
-        <strong className="capitalize text-gold">{pollPhase}:</strong> Voting closes{" "}
+      <div className="mt-5 rounded-xl border border-primary/20 bg-primary/[0.05] p-3 text-xs leading-5 text-muted-foreground">
+        <strong className="capitalize text-primary">{pollPhase}:</strong> Voting closes{" "}
         {schedule.closesLabel}; results open {schedule.resultsLabel}. One ballot per member.
       </div>
       {currentBallot ? (
         <div className="mt-4 rounded-xl border border-border bg-secondary/50 p-3 text-sm">
-          <p className="flex items-center gap-2 font-semibold text-gold">
+          <p className="flex items-center gap-2 font-semibold text-primary">
             <Check className="h-4 w-4" /> Ballot submitted
           </p>
           <p className="mt-1 text-muted-foreground">{currentBallot.styles.join(" · ")}</p>
@@ -71,7 +71,7 @@ export function MemberVote() {
                   key={style}
                   className={cn(
                     "flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm",
-                    checked ? "border-gold/50 bg-gold/[0.07] text-gold" : "border-border",
+                    checked ? "border-primary/50 bg-primary/[0.07] text-primary" : "border-border",
                   )}
                 >
                   <input
@@ -86,7 +86,7 @@ export function MemberVote() {
                             : current,
                       )
                     }
-                    className="h-4 w-4 accent-[var(--gold)]"
+                    className="h-4 w-4 accent-[var(--primary)]"
                   />
                   <span>{style}</span>
                 </label>
@@ -101,12 +101,12 @@ export function MemberVote() {
               rows={3}
               maxLength={280}
               placeholder="A feel, arrangement, instrumentation, or artist reference…"
-              className="mt-1.5 w-full resize-none rounded-xl border border-input bg-background p-3 text-sm font-normal outline-none focus:border-gold"
+              className="mt-1.5 w-full resize-none rounded-xl border border-input bg-background p-3 text-sm font-normal outline-hidden focus:border-primary"
             />
           </label>
           <button
             type="submit"
-            className="mt-3 inline-flex h-11 w-full items-center justify-center rounded-xl bg-gold text-sm font-bold text-gold-foreground disabled:opacity-45"
+            className="mt-3 inline-flex h-11 w-full items-center justify-center rounded-xl bg-action text-sm font-bold text-primary-foreground disabled:opacity-45"
           >
             {busy ? "Recording ballot…" : "Submit one ballot"}
           </button>
@@ -122,7 +122,7 @@ export function MemberVote() {
                 className="flex items-center justify-between rounded-lg bg-secondary/50 px-3 py-2 text-xs"
               >
                 <span>{style}</span>
-                <strong className="tabular-nums text-gold">
+                <strong className="tabular-nums text-primary">
                   {pollResults.find((row) => row.style === style)?.votes ?? 0} votes
                 </strong>
               </li>

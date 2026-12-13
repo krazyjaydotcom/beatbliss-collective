@@ -103,7 +103,7 @@ export function BeatDetail({
           aria-label={isSaved ? "Remove from saved" : "Save beat"}
           className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/12 text-muted-foreground transition-colors hover:text-foreground"
         >
-          <Heart className={cn("h-4 w-4", isSaved && "fill-primary text-primary")} />
+          <Heart className={cn("h-4 w-4", isSaved && "fill-saved text-saved")} />
         </button>
         <ShareBeatButton
           beatRef={beat.slug ?? beat.id}

@@ -1,4 +1,4 @@
-import { Download, Music4, MessageCircle, Shield, Zap, Crown } from "lucide-react";
+import { Download, Music4, MessageCircle, Shield, Zap, Headphones } from "lucide-react";
 
 const ITEMS = [
   {
@@ -17,7 +17,7 @@ const ITEMS = [
     body: "Members get a private message channel for custom requests and feedback.",
   },
   {
-    icon: Crown,
+    icon: Headphones,
     title: "Full Monetization Rights",
     body: "Release on Spotify, Apple Music, and every platform. Keep 100% of your masters.",
   },

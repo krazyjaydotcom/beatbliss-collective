@@ -55,7 +55,9 @@ export function BeatRow({
             aria-label={playing ? `Pause ${beat.title}` : `Play ${beat.title}`}
             className={cn(
               "absolute inset-0 flex items-center justify-center bg-black/55 text-white transition-opacity",
-              playing || isCurrent ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
+              playing || isCurrent
+                ? "opacity-100"
+                : "opacity-100 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
             )}
           >
             {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
@@ -81,13 +83,17 @@ export function BeatRow({
           <span className="truncate">{beat.producerName}</span>
           {beat.genre ? (
             <>
-              <span aria-hidden className="hidden sm:inline">·</span>
+              <span aria-hidden className="hidden sm:inline">
+                ·
+              </span>
               <span className="hidden truncate sm:inline">{beat.genre}</span>
             </>
           ) : null}
           {beat.bpm ? (
             <>
-              <span aria-hidden className="hidden sm:inline">·</span>
+              <span aria-hidden className="hidden sm:inline">
+                ·
+              </span>
               <span className="hidden shrink-0 tabular-nums sm:inline">{beat.bpm} BPM</span>
             </>
           ) : null}
@@ -105,12 +111,12 @@ export function BeatRow({
           aria-pressed={isSaved}
           className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground"
         >
-          <Heart className={cn("h-4 w-4", isSaved && "fill-primary text-primary")} />
+          <Heart className={cn("h-4 w-4", isSaved && "fill-saved text-saved")} />
         </button>
         <button
           type="button"
           onClick={onOpen}
-          className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/12 px-3 text-xs font-semibold tabular-nums text-foreground transition-colors hover:border-primary/60 hover:text-primary sm:px-4"
+          className="flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-white/12 px-3 text-xs font-semibold tabular-nums text-foreground transition-colors hover:border-primary/60 hover:text-primary sm:px-4"
         >
           <Tag className="h-3.5 w-3.5 opacity-70" aria-hidden />
           {formatPrice(tierPriceCents(beat, "nonexclusive") ?? beat.priceCents)}

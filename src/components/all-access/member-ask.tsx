@@ -32,7 +32,7 @@ function VoiceReply({ reply }: { reply: MemberReply }) {
           setLoading(false);
         }
       }}
-      className="mt-2 min-h-8 rounded-lg border border-gold/30 px-3 text-[11px] font-semibold text-gold"
+      className="mt-2 min-h-11 rounded-lg border border-primary/30 px-3 text-[11px] font-semibold text-primary"
     >
       {loading ? "Opening private audio…" : "Play private voice reply"}
     </button>
@@ -69,7 +69,7 @@ export function MemberAsk() {
       className="mx-auto max-w-3xl rounded-2xl border border-border bg-card p-4 sm:p-6"
     >
       <div className="flex items-start gap-3">
-        <MessageCircleQuestion className="mt-1 h-6 w-6 shrink-0 text-gold" />
+        <MessageCircleQuestion className="mt-1 h-6 w-6 shrink-0 text-primary" />
         <div>
           <h1 id="ask-heading" className="text-2xl font-black tracking-tight sm:text-3xl">
             Ask Jay
@@ -83,7 +83,7 @@ export function MemberAsk() {
         className={cn(
           "mt-5 rounded-xl border px-3 py-2 text-xs",
           questionAvailable
-            ? "border-gold/25 bg-gold/[0.06] text-gold"
+            ? "border-primary/25 bg-primary/[0.06] text-primary"
             : "border-border bg-secondary/50 text-muted-foreground",
         )}
       >
@@ -113,7 +113,7 @@ export function MemberAsk() {
             maxLength={2000}
             rows={5}
             placeholder="What are you working through? Add context so the answer can be useful."
-            className="mt-1.5 w-full resize-none rounded-xl border border-input bg-background p-3 text-sm font-normal leading-6 outline-none focus:border-gold"
+            className="mt-1.5 w-full resize-none rounded-xl border border-input bg-background p-3 text-sm font-normal leading-6 outline-hidden focus:border-primary"
           />
           <span className="block text-right text-[10px] font-normal text-muted-foreground">
             {question.length}/2,000
@@ -126,13 +126,13 @@ export function MemberAsk() {
             value={musicLink}
             onChange={(event) => setMusicLink(event.target.value)}
             placeholder="https://soundcloud.com/…"
-            className="mt-1.5 h-11 w-full rounded-xl border border-input bg-background px-3 text-sm font-normal outline-none focus:border-gold"
+            className="mt-1.5 h-11 w-full rounded-xl border border-input bg-background px-3 text-sm font-normal outline-hidden focus:border-primary"
           />
         </label>
         <button
           type="submit"
           disabled={busy || !activeBenefits || !questionAvailable}
-          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gold text-sm font-bold text-gold-foreground disabled:cursor-not-allowed disabled:opacity-45"
+          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-action text-sm font-bold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-45"
         >
           <Send className="h-4 w-4" /> {busy ? "Sending privately…" : "Send private question"}
         </button>
@@ -148,7 +148,7 @@ export function MemberAsk() {
             {state.questions.map((item) => (
               <li key={item.id} className="rounded-xl border border-border bg-background/50 p-3">
                 <div className="flex flex-wrap items-center gap-2 text-[10px] uppercase tracking-wider text-muted-foreground">
-                  <span className="text-gold">{item.category}</span>
+                  <span className="text-primary">{item.category}</span>
                   <span>·</span>
                   <time>{new Date(item.createdAt).toLocaleDateString()}</time>
                   <span className="normal-case">
@@ -164,16 +164,16 @@ export function MemberAsk() {
                     href={item.musicLink}
                     target="_blank"
                     rel="noreferrer"
-                    className="mt-2 inline-flex items-center gap-1 text-xs text-gold underline underline-offset-4"
+                    className="mt-2 inline-flex items-center gap-1 text-xs text-foreground underline underline-offset-4"
                   >
                     Open music link <ExternalLink className="h-3 w-3" />
                   </a>
                 ) : null}
                 {item.replies.length ? (
-                  <div className="mt-3 space-y-2 border-l-2 border-gold/40 pl-3">
+                  <div className="mt-3 space-y-2 border-l-2 border-primary/40 pl-3">
                     {item.replies.map((reply) => (
                       <div key={reply.id} className="text-xs leading-5">
-                        <p className="font-semibold text-gold">
+                        <p className="font-semibold text-primary">
                           KRAZYJAY · {reply.kind === "voice" ? "Voice reply" : "Written reply"}
                         </p>
                         {reply.body ? (

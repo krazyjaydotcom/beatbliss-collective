@@ -15,7 +15,7 @@ export function CartButton() {
       type="button"
       onClick={open}
       aria-label={count ? `Cart, ${count} license${count === 1 ? "" : "s"}` : "Cart, empty"}
-      className="relative inline-flex h-10 items-center gap-2 rounded-full border border-white/12 px-3 text-xs font-medium text-foreground hover:border-primary/60 hover:text-primary sm:px-4"
+      className="relative inline-flex h-11 items-center gap-2 rounded-full border border-white/12 px-3 text-xs font-medium text-foreground hover:border-primary/60 hover:text-primary sm:px-4"
     >
       <ShoppingBag className="h-4 w-4" aria-hidden />
       <span className="hidden sm:inline">Cart</span>
@@ -76,7 +76,7 @@ export function CartSheet() {
             onClick={closeCart}
             aria-label="Close cart"
             autoFocus
-            className="flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
           >
             <X className="h-5 w-5" />
           </button>

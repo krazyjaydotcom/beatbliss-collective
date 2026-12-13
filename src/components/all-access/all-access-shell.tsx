@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Crown, FlaskConical, Heart, Sparkles, Waves } from "lucide-react";
+import { Headphones, FlaskConical, Heart, Sparkles, Waves } from "lucide-react";
 import type { ReactNode } from "react";
 import { KrazyLogo } from "@/components/krazy-logo";
 import { PlayerBar } from "@/components/store/player-bar";
@@ -9,7 +9,7 @@ export function DemoBadge({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border border-gold/35 bg-gold/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-gold",
+        "inline-flex items-center gap-1 rounded-full border border-primary/35 bg-primary/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-primary",
         className,
       )}
     >
@@ -41,16 +41,16 @@ export function AllAccessShell({
           {current === "admin" ? <DemoBadge /> : null}
           <Link
             to="/"
-            className="hidden min-h-10 items-center rounded-full border border-border px-4 text-xs font-semibold text-muted-foreground hover:text-foreground sm:inline-flex"
+            className="hidden min-h-11 items-center rounded-full border border-border px-4 text-xs font-semibold text-muted-foreground hover:text-foreground sm:inline-flex"
           >
             Browse catalog
           </Link>
           {current !== "members" && current !== "library" ? (
             <Link
               to="/members"
-              className="hidden min-h-10 items-center gap-2 rounded-full bg-gold px-4 text-xs font-bold text-gold-foreground sm:inline-flex"
+              className="hidden min-h-11 items-center gap-2 rounded-full bg-action px-4 text-xs font-bold text-primary-foreground sm:inline-flex"
             >
-              <Crown className="h-4 w-4" /> My Access
+              <Headphones className="h-4 w-4" /> My Access
             </Link>
           ) : null}
         </div>
@@ -69,7 +69,9 @@ export function AllAccessShell({
                 search={{ view: item.view }}
                 className="flex h-14 w-full flex-col items-center justify-center gap-1 text-[10px] font-medium text-muted-foreground"
               >
-                <item.icon className="h-[18px] w-[18px]" />
+                <item.icon
+                  className={cn("h-[18px] w-[18px]", item.view === "saved" && "text-saved")}
+                />
                 {item.label}
               </Link>
             </li>
@@ -81,11 +83,11 @@ export function AllAccessShell({
               className={cn(
                 "flex h-14 w-full flex-col items-center justify-center gap-1 text-[10px] font-medium",
                 current === "members" || current === "library"
-                  ? "text-gold"
+                  ? "text-primary"
                   : "text-muted-foreground",
               )}
             >
-              <Crown className="h-[18px] w-[18px]" /> My Access
+              <Headphones className="h-[18px] w-[18px]" /> My Access
             </Link>
           </li>
         </ul>

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Bell, CalendarClock, CreditCard, Crown } from "lucide-react";
+import { Bell, CalendarClock, CreditCard, Headphones } from "lucide-react";
 import { toast } from "sonner";
 import { formatAccessMoney } from "@/lib/all-access";
 import { useAllAccess } from "@/lib/all-access-provider";
@@ -48,11 +48,11 @@ export function MemberAccount() {
     <div className="mx-auto max-w-3xl space-y-5">
       <section
         aria-labelledby="account-heading"
-        className="rounded-2xl border border-gold/25 bg-card p-5 sm:p-6"
+        className="rounded-2xl border border-primary/25 bg-card p-5 sm:p-6"
       >
         <div className="flex items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gold/10">
-            <Crown className="h-5 w-5 text-gold" />
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10">
+            <Headphones className="h-5 w-5 text-primary" />
           </div>
           <div>
             <h1 id="account-heading" className="text-2xl font-black tracking-tight sm:text-3xl">
@@ -68,7 +68,7 @@ export function MemberAccount() {
               className={cn(
                 "rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider",
                 activeBenefits
-                  ? "bg-gold text-gold-foreground"
+                  ? "bg-action text-primary-foreground"
                   : "bg-secondary text-muted-foreground",
               )}
             >
@@ -95,7 +95,7 @@ export function MemberAccount() {
                 type="button"
                 disabled={busy}
                 onClick={openPortal}
-                className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border px-4 text-xs font-semibold"
+                className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-4 text-xs font-semibold"
               >
                 <CreditCard className="h-4 w-4" /> Manage billing with Stripe
               </button>
@@ -104,7 +104,7 @@ export function MemberAccount() {
                   type="button"
                   disabled={busy}
                   onClick={cancel}
-                  className="min-h-10 rounded-lg border border-border px-4 text-xs font-semibold"
+                  className="min-h-11 rounded-lg border border-border px-4 text-xs font-semibold"
                 >
                   Cancel next renewal
                 </button>
@@ -126,7 +126,7 @@ export function MemberAccount() {
                   {new Date(payment.paidAt).toLocaleDateString()} ·{" "}
                   {payment.kind === "one_time" ? "One annual payment" : "Annual card billing"}
                 </span>
-                <strong className="text-gold">{formatAccessMoney(payment.amountCents)}</strong>
+                <strong className="text-primary">{formatAccessMoney(payment.amountCents)}</strong>
               </li>
             ))}
           </ul>
@@ -140,12 +140,12 @@ export function MemberAccount() {
       >
         <div className="flex items-center justify-between">
           <h2 id="alerts-heading" className="flex items-center gap-2 text-lg font-semibold">
-            <Bell className="h-5 w-5 text-gold" /> In-app alerts
+            <Bell className="h-5 w-5 text-primary" /> In-app alerts
           </h2>
           <button
             type="button"
             onClick={() => void refresh()}
-            className="text-xs text-gold underline"
+            className="text-xs text-foreground underline"
           >
             Refresh
           </button>

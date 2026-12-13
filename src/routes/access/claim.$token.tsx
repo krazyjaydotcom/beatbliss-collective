@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { Crown, Loader2 } from "lucide-react";
+import { Headphones, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { AllAccessShell } from "@/components/all-access/all-access-shell";
 import { useAuth } from "@/hooks/use-auth";
@@ -84,12 +84,12 @@ function ClaimAllAccessPage() {
   return (
     <AllAccessShell current="access">
       <div className="mx-auto flex min-h-full max-w-lg items-center px-4 py-10">
-        <section className="w-full rounded-2xl border border-gold/25 bg-card p-6 sm:p-8">
-          <Crown className="h-8 w-8 text-gold" />
+        <section className="w-full rounded-2xl border border-primary/25 bg-card p-6 sm:p-8">
+          <Headphones className="h-8 w-8 text-primary" />
           <h1 className="mt-4 text-2xl font-black">Claim All Access</h1>
           {!details || authLoading ? (
             <div className="py-10 text-center">
-              <Loader2 className="mx-auto h-6 w-6 animate-spin text-gold" />
+              <Loader2 className="mx-auto h-6 w-6 animate-spin text-primary" />
               <p className="mt-3 text-sm text-muted-foreground">Validating your paid claim link…</p>
             </div>
           ) : !details.valid ? (
@@ -100,7 +100,7 @@ function ClaimAllAccessPage() {
               </p>
               <Link
                 to="/access"
-                className="mt-5 inline-flex text-sm font-semibold text-gold underline"
+                className="mt-5 inline-flex text-sm font-semibold text-primary underline"
               >
                 Back to All Access
               </Link>
@@ -114,7 +114,7 @@ function ClaimAllAccessPage() {
               <Link
                 to="/login"
                 search={{ redirect: `/access/claim/${token}` }}
-                className="mt-5 inline-flex h-11 items-center rounded-xl bg-gold px-5 text-sm font-bold text-gold-foreground"
+                className="mt-5 inline-flex h-11 items-center rounded-xl bg-action px-5 text-sm font-bold text-primary-foreground"
               >
                 Log in
               </Link>
@@ -129,7 +129,7 @@ function ClaimAllAccessPage() {
                 type="button"
                 disabled={busy}
                 onClick={linkExisting}
-                className="mt-5 h-11 w-full rounded-xl bg-gold text-sm font-bold text-gold-foreground disabled:opacity-45"
+                className="mt-5 h-11 w-full rounded-xl bg-action text-sm font-bold text-primary-foreground disabled:opacity-45"
               >
                 {busy ? "Linking purchase…" : "Link my purchase"}
               </button>
@@ -170,7 +170,7 @@ function ClaimAllAccessPage() {
               <button
                 type="submit"
                 disabled={busy}
-                className="h-11 w-full rounded-xl bg-gold text-sm font-bold text-gold-foreground disabled:opacity-45"
+                className="h-11 w-full rounded-xl bg-action text-sm font-bold text-primary-foreground disabled:opacity-45"
               >
                 {busy ? "Creating your account…" : "Create account & open My Access"}
               </button>
@@ -179,7 +179,7 @@ function ClaimAllAccessPage() {
                 <Link
                   to="/login"
                   search={{ redirect: `/access/claim/${token}` }}
-                  className="text-gold underline"
+                  className="text-primary underline"
                 >
                   Log in first
                 </Link>

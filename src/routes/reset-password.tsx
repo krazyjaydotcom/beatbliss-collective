@@ -6,6 +6,19 @@ import { Button } from "@/components/ui/button";
 import { KrazyLogo } from "@/components/krazy-logo";
 
 export const Route = createFileRoute("/reset-password")({
+  head: () => ({
+    meta: [
+      { title: "Reset password — MYBEATCATALOG" },
+      { name: "description", content: "Return to your music and member account on MYBEATCATALOG." },
+      { property: "og:title", content: "Reset password — MYBEATCATALOG" },
+      {
+        property: "og:description",
+        content: "Return to your music and member account on MYBEATCATALOG.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: ResetPasswordPage,
 });
 
@@ -57,7 +70,9 @@ function ResetPasswordPage() {
 
     init();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "PASSWORD_RECOVERY" || session) {
         setReady(true);
         setInvalid(false);
@@ -93,16 +108,18 @@ function ResetPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-4">
+    <div className="min-h-[100dvh] py-6 bg-background flex items-center justify-center px-4">
       <div className="w-full max-w-md">
         <Link to="/" className="block text-center text-2xl font-black tracking-tight mb-8">
           <KrazyLogo className="text-2xl" />
         </Link>
-        <div className="rounded-2xl border border-border bg-card p-8">
+        <div className="rounded-2xl border border-border bg-card p-5 sm:p-8">
           <h1 className="text-2xl font-bold">Reset password</h1>
 
           {checking && (
-            <p className="mt-6 text-sm text-muted-foreground">Verifying reset link…</p>
+            <p role="status" className="mt-6 text-sm text-muted-foreground">
+              Verifying reset link…
+            </p>
           )}
 
           {!checking && invalid && !success && (
@@ -124,9 +141,13 @@ function ResetPasswordPage() {
           {!checking && ready && !success && (
             <form onSubmit={onSubmit} className="mt-6 space-y-4">
               <div>
-                <label className="text-sm font-medium">New password</label>
+                <label htmlFor="new-password" className="text-sm font-medium">
+                  New password
+                </label>
                 <div className="relative mt-1">
                   <input
+                    id="new-password"
+                    autoComplete="new-password"
                     type={showPassword ? "text" : "password"}
                     required
                     value={password}
@@ -136,7 +157,7 @@ function ResetPasswordPage() {
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                    className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
                     aria-label={showPassword ? "Hide password" : "Show password"}
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -144,9 +165,13 @@ function ResetPasswordPage() {
                 </div>
               </div>
               <div>
-                <label className="text-sm font-medium">Confirm new password</label>
+                <label htmlFor="confirm-password" className="text-sm font-medium">
+                  Confirm new password
+                </label>
                 <div className="relative mt-1">
                   <input
+                    id="confirm-password"
+                    autoComplete="new-password"
                     type={showConfirm ? "text" : "password"}
                     required
                     value={confirm}
@@ -156,7 +181,7 @@ function ResetPasswordPage() {
                   <button
                     type="button"
                     onClick={() => setShowConfirm((v) => !v)}
-                    className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                    className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
                     aria-label={showConfirm ? "Hide password" : "Show password"}
                   >
                     {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}

@@ -36,7 +36,7 @@ export function PricingCard({ onApplyForAccess }: Props) {
                 <p className="text-xs font-bold uppercase tracking-wider text-primary">Full Access</p>
                 <h3 className="mt-1 text-2xl font-black">MYBEATCATALOG</h3>
               </div>
-              <span className="rounded-full border border-amber-400/40 bg-amber-400/10 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-amber-300">
+              <span className="rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-foreground">
                 Limited time offer
               </span>
             </div>

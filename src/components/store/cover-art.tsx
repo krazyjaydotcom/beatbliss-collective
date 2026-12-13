@@ -10,12 +10,12 @@ import { cn } from "@/lib/utils";
  */
 
 const PALETTES: { from: string; to: string; ink: string }[] = [
-  { from: "#1f2937", to: "#0b1220", ink: "#93c5fd" },
-  { from: "#1e293b", to: "#0f172a", ink: "#bae6fd" },
-  { from: "#262626", to: "#111111", ink: "#e5e5e5" },
-  { from: "#1c2b3a", to: "#0d1a26", ink: "#7dd3fc" },
-  { from: "#2a2320", to: "#141110", ink: "#fcd9a8" },
-  { from: "#1b2a24", to: "#0c1512", ink: "#a7f3d0" },
+  { from: "var(--cover-blue)", to: "var(--background)", ink: "var(--foreground)" },
+  { from: "var(--card)", to: "var(--cover-blue)", ink: "var(--foreground)" },
+  { from: "var(--muted)", to: "var(--background)", ink: "var(--foreground)" },
+  { from: "var(--cover-blue)", to: "var(--card)", ink: "var(--primary)" },
+  { from: "var(--cover-red)", to: "var(--background)", ink: "var(--foreground)" },
+  { from: "var(--card)", to: "var(--background)", ink: "var(--saved)" },
 ];
 
 function hash(value: string): number {
@@ -25,7 +25,10 @@ function hash(value: string): number {
 }
 
 function initials(title: string): string {
-  const words = title.replace(/\(.*?\)/g, " ").split(/[^A-Za-z0-9]+/).filter(Boolean);
+  const words = title
+    .replace(/\(.*?\)/g, " ")
+    .split(/[^A-Za-z0-9]+/)
+    .filter(Boolean);
   if (!words.length) return "MB";
   if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
   return (words[0][0] + words[1][0]).toUpperCase();

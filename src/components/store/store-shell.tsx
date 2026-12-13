@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { Crown, Heart, LogIn, Search, Sparkles, User, Waves, X } from "lucide-react";
+import { Headphones, Heart, LogIn, Search, Sparkles, User, Waves, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { PlayerBar } from "@/components/store/player-bar";
@@ -69,7 +69,7 @@ export function StoreShell({
                 value={query}
                 onChange={(e) => onQuery(e.target.value)}
                 placeholder="Search by title, producer or genre"
-                className="h-11 w-full rounded-full border border-white/10 bg-white/[0.04] pl-10 pr-10 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary/60"
+                className="h-11 w-full rounded-full border border-white/10 bg-white/[0.04] pl-10 pr-10 text-sm text-foreground outline-hidden placeholder:text-muted-foreground focus:border-primary/60"
               />
               {query ? (
                 <button
@@ -127,7 +127,9 @@ export function StoreShell({
                       : "text-muted-foreground hover:bg-white/[0.04] hover:text-foreground",
                   )}
                 >
-                  <item.icon className="h-4 w-4 shrink-0" />
+                  <item.icon
+                    className={cn("h-4 w-4 shrink-0", item.value === "saved" && "text-saved")}
+                  />
                   <span className="truncate">{item.label}</span>
                   {item.value === "saved" && savedCount > 0 ? (
                     <span className="ml-auto text-xs tabular-nums">{savedCount}</span>
@@ -139,9 +141,9 @@ export function StoreShell({
           <div className="mt-4 border-t border-white/[0.08] pt-4">
             <Link
               to="/members"
-              className="flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm text-muted-foreground hover:bg-white/[0.04] hover:text-foreground"
+              className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm text-muted-foreground hover:bg-white/[0.04] hover:text-foreground"
             >
-              <Crown className="h-4 w-4 text-gold" /> My Access
+              <Headphones className="h-4 w-4 text-primary" /> My Access
             </Link>
           </div>
         </aside>
@@ -170,7 +172,9 @@ export function StoreShell({
                   view === item.value ? "text-primary" : "text-muted-foreground",
                 )}
               >
-                <item.icon className="h-[18px] w-[18px]" />
+                <item.icon
+                  className={cn("h-[18px] w-[18px]", item.value === "saved" && "text-saved")}
+                />
                 {item.label}
               </button>
             </li>
@@ -180,7 +184,7 @@ export function StoreShell({
               to="/members"
               className="flex h-14 w-full flex-col items-center justify-center gap-1 text-[10px] font-medium text-muted-foreground"
             >
-              <Crown className="h-[18px] w-[18px] text-gold" /> My Access
+              <Headphones className="h-[18px] w-[18px] text-primary" /> My Access
             </Link>
           </li>
         </ul>

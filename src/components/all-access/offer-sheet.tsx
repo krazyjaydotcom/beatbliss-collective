@@ -3,7 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, Check, Crown, FileMusic, MessageCircleQuestion, Vote } from "lucide-react";
+import { ArrowLeft, Check, Headphones, FileMusic, MessageCircleQuestion, Vote } from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -78,21 +78,21 @@ export function AllAccessOfferProvider({ children }: { children: ReactNode }) {
       >
         <SheetContent
           side="bottom"
-          className="mobile-keyboard-safe max-h-[94dvh] overflow-y-auto rounded-t-3xl border-gold/25 bg-card p-0 pb-[env(safe-area-inset-bottom)]"
+          className="mobile-keyboard-safe max-h-[94dvh] overflow-y-auto rounded-t-3xl border-primary/25 bg-card p-0 pb-[env(safe-area-inset-bottom)]"
         >
           <div className="mx-auto w-full max-w-xl p-5 sm:p-7">
             {billingKind ? (
               <button
                 type="button"
                 onClick={() => setBillingKind(null)}
-                className="mb-4 inline-flex min-h-10 items-center gap-2 rounded-lg text-xs font-semibold text-muted-foreground hover:text-foreground"
+                className="mb-4 inline-flex min-h-11 items-center gap-2 rounded-lg text-xs font-semibold text-muted-foreground hover:text-foreground"
               >
                 <ArrowLeft className="h-4 w-4" /> Back to billing options
               </button>
             ) : null}
             <SheetHeader>
-              <div className="mb-1 flex h-10 w-10 items-center justify-center rounded-xl bg-gold/10 text-gold">
-                <Crown className="h-5 w-5" />
+              <div className="mb-1 flex h-11 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <Headphones className="h-5 w-5" />
               </div>
               <SheetTitle className="pr-8 text-2xl font-black tracking-tight">
                 {billingKind ? "Complete with Stripe" : "Get All Access"}
@@ -111,17 +111,17 @@ export function AllAccessOfferProvider({ children }: { children: ReactNode }) {
                 <ul className="space-y-3">
                   {benefits.map((benefit) => (
                     <li key={benefit.text} className="flex items-center gap-3 text-sm">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-gold">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
                         <benefit.icon className="h-4 w-4" />
                       </span>
                       <span>{benefit.text}</span>
                     </li>
                   ))}
                 </ul>
-                <div className="mt-6 rounded-2xl border border-gold/25 bg-gold/[0.06] p-4">
+                <div className="mt-6 rounded-2xl border border-primary/25 bg-primary/[0.06] p-4">
                   <div className="flex items-end justify-between gap-4">
                     <div>
-                      <p className="text-xs font-bold uppercase tracking-wider text-gold">
+                      <p className="text-xs font-bold uppercase tracking-wider text-primary">
                         Locked annual rate
                       </p>
                       <p className="mt-1 text-xs text-muted-foreground">
@@ -145,7 +145,7 @@ export function AllAccessOfferProvider({ children }: { children: ReactNode }) {
                       setOpen(false);
                       void navigate({ to: "/members" });
                     }}
-                    className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-gold px-5 text-sm font-bold text-gold-foreground"
+                    className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-action px-5 text-sm font-bold text-primary-foreground"
                   >
                     <Check className="h-4 w-4" /> Open My Access
                   </button>
@@ -153,10 +153,47 @@ export function AllAccessOfferProvider({ children }: { children: ReactNode }) {
                   <p className="mt-5 text-center text-sm text-muted-foreground">
                     Checking secure checkout availability…
                   </p>
-                ) : !optionsQuery.data?.enabled ? (
-                  <p className="mt-5 rounded-xl border border-border bg-secondary/50 p-4 text-center text-sm text-muted-foreground">
-                    All Access checkout is not open yet.
-                  </p>
+                ) : optionsQuery.isError || !optionsQuery.data?.enabled ? (
+                  <section className="mt-5 rounded-xl border border-border bg-secondary/50 p-4 text-center text-sm">
+                    <p
+                      role={optionsQuery.isError ? "alert" : "status"}
+                      className="font-semibold text-foreground"
+                    >
+                      {optionsQuery.isError
+                        ? "Checkout availability could not be loaded."
+                        : "Enrollment is currently closed."}
+                    </p>
+                    <p className="mt-2 text-muted-foreground">
+                      Existing members can still log in to their library and My Access.
+                    </p>
+                    {optionsQuery.isError ? (
+                      <button
+                        type="button"
+                        onClick={() => void optionsQuery.refetch()}
+                        className="mt-3 min-h-11 rounded-lg border border-border px-4 font-semibold"
+                      >
+                        Try again
+                      </button>
+                    ) : null}
+                    <Link
+                      to={user ? "/members" : "/login"}
+                      search={user ? {} : { redirect: "/members" }}
+                      onClick={() => setOpen(false)}
+                      className="mt-4 flex min-h-11 items-center justify-center rounded-xl bg-action px-4 font-bold text-primary-foreground"
+                    >
+                      {user ? "Open My Access" : "Existing member? Log in"}
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpen(false);
+                        void navigate({ to: "/", search: (previous) => previous });
+                      }}
+                      className="mt-2 flex min-h-11 w-full items-center justify-center rounded-xl border border-border font-semibold"
+                    >
+                      Back to beats
+                    </button>
+                  </section>
                 ) : (
                   <div className="mt-5 space-y-3">
                     {!user ? (
@@ -180,7 +217,7 @@ export function AllAccessOfferProvider({ children }: { children: ReactNode }) {
                         (!user && !/^\S+@\S+\.\S+$/.test(guestEmail.trim()))
                       }
                       onClick={() => setBillingKind("card_subscription")}
-                      className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-gold px-5 text-sm font-bold text-gold-foreground hover:bg-gold/90 disabled:opacity-45"
+                      className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-action px-5 text-sm font-bold text-primary-foreground hover:bg-action/90 disabled:opacity-45"
                     >
                       Lock in my rate — $97/year by card
                     </button>
@@ -194,7 +231,7 @@ export function AllAccessOfferProvider({ children }: { children: ReactNode }) {
                           type="button"
                           disabled={!user && !/^\S+@\S+\.\S+$/.test(guestEmail.trim())}
                           onClick={() => setBillingKind("one_time")}
-                          className="inline-flex h-11 w-full items-center justify-center rounded-xl border border-gold/35 px-5 text-sm font-bold text-gold hover:bg-gold/10 disabled:opacity-45"
+                          className="inline-flex h-11 w-full items-center justify-center rounded-xl border border-primary/35 px-5 text-sm font-bold text-primary hover:bg-primary/10 disabled:opacity-45"
                         >
                           One annual payment / pay later with Stripe
                         </button>
@@ -212,8 +249,9 @@ export function AllAccessOfferProvider({ children }: { children: ReactNode }) {
                         account link.{" "}
                         <Link
                           to="/login"
-                          search={{ redirect: "/access" }}
-                          className="text-gold underline"
+                          search={{ redirect: "/members" }}
+                          onClick={() => setOpen(false)}
+                          className="text-foreground underline"
                         >
                           Existing members can log in first.
                         </Link>
@@ -223,7 +261,7 @@ export function AllAccessOfferProvider({ children }: { children: ReactNode }) {
                 )}
               </div>
             ) : (
-              <div className="mt-5 min-h-96 overflow-hidden rounded-2xl border border-border bg-background">
+              <div className="mt-5 min-h-116 overflow-hidden rounded-2xl border border-border bg-background">
                 <EmbeddedCheckoutProvider
                   key={billingKind}
                   stripe={getStripe()}

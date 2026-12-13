@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Check, Crown } from "lucide-react";
+import { Check, Headphones } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const FEATURES = [
@@ -32,7 +32,7 @@ export function Pricing() {
           <div className="flex items-start justify-between gap-4">
             <div>
               <div className="inline-flex items-center gap-2 rounded-full border border-border bg-secondary/70 px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-                <Crown className="h-3.5 w-3.5 text-primary" />
+                <Headphones className="h-3.5 w-3.5 text-primary" />
                 Catalog Membership
               </div>
               <p className="mt-4 max-w-md text-sm leading-6 text-muted-foreground">

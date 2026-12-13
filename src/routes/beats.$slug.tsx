@@ -249,12 +249,12 @@ function BeatLandingPage() {
         {/* PAYMENT METHODS STRIP */}
         <div className="mt-2 sm:mt-3">
           <div className="flex items-center justify-center flex-wrap gap-1.5 sm:gap-2 rounded-xl border border-slate-200 bg-white/70 backdrop-blur px-2.5 py-1.5 sm:py-2">
-            <PayBadge label="PayPal" bg="#003087" fg="#ffffff" italic />
-            <PayBadge label="Stripe" bg="#635bff" fg="#ffffff" />
-            <PayBadge label="Afterpay" bg="#b2fce4" fg="#000000" />
-            <PayBadge label="Zip" bg="#1a0826" fg="#aaff00" />
-            <PayBadge label="Klarna" bg="#ffa8cd" fg="#17120f" />
-            <PayBadge label="Cash App" bg="#00d54b" fg="#000000" />
+            <PayBadge label="PayPal" italic />
+            <PayBadge label="Stripe" />
+            <PayBadge label="Afterpay" />
+            <PayBadge label="Zip" />
+            <PayBadge label="Klarna" />
+            <PayBadge label="Cash App" />
           </div>
         </div>
 
@@ -1083,11 +1083,11 @@ function MiniWaveform({ progress, onSeek }: { progress: number; onSeek: (p: numb
   );
 }
 
-function PayBadge({ label, bg, fg, italic = false }: { label: string; bg: string; fg: string; italic?: boolean }) {
+function PayBadge({ label, italic = false }: { label: string; italic?: boolean }) {
   return (
     <span
-      style={{ background: bg, color: fg }}
-      className={`inline-flex items-center justify-center rounded-md px-2 py-1 text-[10px] sm:text-[11px] font-black tracking-tight shadow-sm ${italic ? "italic" : ""}`}
+      
+      className={`inline-flex items-center justify-center rounded-md border border-border bg-secondary text-foreground px-2 py-1 text-[10px] sm:text-[11px] font-black tracking-tight shadow-sm ${italic ? "italic" : ""}`}
     >
       {label}
     </span>

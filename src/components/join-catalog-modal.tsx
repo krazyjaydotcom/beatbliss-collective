@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Check, Crown } from "lucide-react";
+import { ArrowRight, Check, Headphones } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { FREE_PLAY_LIMIT } from "@/lib/funnel-attribution";
@@ -23,7 +23,7 @@ export function JoinCatalogModal({ open, onOpenChange, onApplyForAccess }: JoinC
       <DialogContent className="overflow-hidden p-0 sm:max-w-lg">
         <div className="bg-gradient-to-br from-primary/25 via-background to-background p-6 sm:p-8">
           <div className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/15 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-primary">
-            <Crown className="h-3 w-3" />
+            <Headphones className="h-3 w-3" />
             You've heard {FREE_PLAY_LIMIT} previews
           </div>
           <h2 className="mt-3 text-3xl font-black leading-tight">
@@ -45,7 +45,7 @@ export function JoinCatalogModal({ open, onOpenChange, onApplyForAccess }: JoinC
           <div className="mt-6 flex items-end gap-2 rounded-xl border border-border bg-card/70 p-4">
             <span className="text-4xl font-black tracking-tight">$49.99</span>
             <span className="pb-1.5 text-sm text-muted-foreground">/ month</span>
-            <span className="ml-auto rounded-full border border-amber-400/40 bg-amber-400/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-amber-300">
+            <span className="ml-auto rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-foreground">
               Limited time
             </span>
           </div>

@@ -374,7 +374,7 @@ export function AccessApplicationModal({ open, onOpenChange }: AccessApplication
               <div className="mb-3 flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-white/55">
                 <Music2 className="h-4 w-4 text-primary" />
                 Your free beat
-                <span className="ml-auto rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-200">Demo License</span>
+                <span className="ml-auto rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-foreground">Demo License</span>
               </div>
               <h3
                 className="truncate whitespace-nowrap font-black leading-tight text-white"

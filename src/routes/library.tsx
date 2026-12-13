@@ -29,6 +29,14 @@ export const Route = createFileRoute("/library")({
 function LibraryPage() {
   const { beats } = Route.useLoaderData();
   const { user, loading } = useAuth();
+  if (loading)
+    return (
+      <AllAccessShell current="library">
+        <p role="status" className="p-8 text-center text-sm text-muted-foreground">
+          Loading your library…
+        </p>
+      </AllAccessShell>
+    );
   if (!loading && !user)
     return (
       <AllAccessShell current="library">
@@ -37,9 +45,15 @@ function LibraryPage() {
           <Link
             to="/login"
             search={{ redirect: "/library" }}
-            className="mt-5 inline-flex h-11 items-center rounded-xl bg-gold px-5 text-sm font-bold text-gold-foreground"
+            className="mt-5 inline-flex h-11 items-center rounded-xl bg-action px-5 text-sm font-bold text-primary-foreground"
           >
             Log in
+          </Link>
+          <Link
+            to="/"
+            className="mt-3 flex min-h-11 items-center justify-center text-sm font-semibold underline"
+          >
+            Back to beats
           </Link>
         </div>
       </AllAccessShell>

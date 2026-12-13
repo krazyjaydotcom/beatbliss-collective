@@ -50,14 +50,14 @@ function AllAccessSalesPage() {
         {checkout === "complete" ? (
           <p
             role="status"
-            className="mb-4 rounded-xl border border-gold/25 bg-gold/[0.06] p-4 text-sm text-gold"
+            className="mb-4 rounded-xl border border-primary/25 bg-primary/[0.06] p-4 text-sm text-primary"
           >
             Stripe checkout has returned. Your membership appears after verified payment; new buyers
             also receive a private account link.
           </p>
         ) : null}
-        <section className="rounded-3xl border border-gold/25 bg-card p-6 sm:p-10">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold">
+        <section className="rounded-3xl border border-primary/25 bg-card p-6 sm:p-10">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">
             KRAZYJAY ALL ACCESS
           </p>
           <h1 className="mt-3 max-w-2xl text-4xl font-black leading-tight tracking-tight sm:text-5xl">
@@ -68,7 +68,7 @@ function AllAccessSalesPage() {
           </p>
           <div className="mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <span className="text-muted-foreground line-through">$500 standard</span>
-            <strong className="text-3xl font-black text-gold">$97/year locked</strong>
+            <strong className="text-3xl font-black text-primary">$97/year locked</strong>
           </div>
           <p className="mt-2 max-w-xl text-xs leading-5 text-muted-foreground">
             Initial term and renewals are $97 while continuously active. Card billing auto-renews;
@@ -80,7 +80,7 @@ function AllAccessSalesPage() {
                 key={benefit.title}
                 className="rounded-xl border border-border bg-background/50 p-4"
               >
-                <benefit.icon className="h-5 w-5 text-gold" />
+                <benefit.icon className="h-5 w-5 text-primary" />
                 <h2 className="mt-3 text-sm font-bold">{benefit.title}</h2>
                 <p className="mt-1 text-xs leading-5 text-muted-foreground">{benefit.body}</p>
               </div>
@@ -89,7 +89,7 @@ function AllAccessSalesPage() {
           <button
             type="button"
             onClick={openOffer}
-            className="mt-7 inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-gold px-6 text-sm font-bold text-gold-foreground hover:bg-gold/90"
+            className="mt-7 inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-action px-6 text-sm font-bold text-primary-foreground hover:bg-action/90"
           >
             Learn More <ArrowRight className="h-4 w-4" />
           </button>
@@ -97,7 +97,7 @@ function AllAccessSalesPage() {
         {state.member.status !== "none" ? (
           <Link
             to="/members"
-            className="mt-5 flex min-h-12 items-center justify-between rounded-xl border border-gold/25 bg-gold/[0.06] px-4 text-sm font-semibold text-gold"
+            className="mt-5 flex min-h-12 items-center justify-between rounded-xl border border-primary/25 bg-primary/[0.06] px-4 text-sm font-semibold text-primary"
           >
             Open My Access <ArrowRight className="h-4 w-4" />
           </Link>
